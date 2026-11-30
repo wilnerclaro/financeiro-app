@@ -311,6 +311,9 @@ export async function simularApiDoApp(page: Page): Promise<ApiDoApp> {
   await page.route('**/api/transferencias?**', (r) => json(r, pagina([])));
   await page.route('**/api/orcamentos/2026/11', (r) => json(r, ORCAMENTO));
   await page.route('**/api/orcamentos/2026', (r) => json(r, RESUMO_DO_ANO));
+  await page.route('**/api/orcamentos/*/*/alertas', (r) =>
+    json(r, { ano: 2026, mes: 11, percentualDeAlerta: 0.9, alertas: [] }),
+  );
   await page.route('**/api/lancamentos-financeiros/faturas/pagar', async (r) => {
     registro.faturasPagas.push(r.request().postDataJSON());
     compraPaga = true;

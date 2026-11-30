@@ -1,12 +1,14 @@
 package br.com.financeiro.api.orcamento.controller;
 
 import br.com.financeiro.api.orcamento.docs.OrcamentoApiDoc;
+import br.com.financeiro.api.orcamento.dto.AlertasDoOrcamentoResponse;
 import br.com.financeiro.api.orcamento.dto.CopiaDePrevistoResponse;
 import br.com.financeiro.api.orcamento.dto.CopiarPrevistoRequest;
 import br.com.financeiro.api.orcamento.dto.DefinirOrcamentoRequest;
 import br.com.financeiro.api.orcamento.dto.PrevistoRealizadoResponse;
 import br.com.financeiro.api.orcamento.dto.RepetirPrevistoRequest;
 import br.com.financeiro.api.orcamento.dto.ResumoAnualOrcamentoResponse;
+import br.com.financeiro.api.orcamento.service.AlertaDoOrcamentoService;
 import br.com.financeiro.api.orcamento.service.OrcamentoService;
 import br.com.financeiro.api.security.UsuarioLogado;
 import jakarta.validation.Valid;
@@ -27,11 +29,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrcamentoController implements OrcamentoApiDoc {
 
   private final OrcamentoService orcamentoService;
+  private final AlertaDoOrcamentoService alertaDoOrcamentoService;
 
   @GetMapping("/{ano}/{mes}")
   public ResponseEntity<PrevistoRealizadoResponse> previstoRealizado(
       @UsuarioLogado UUID usuarioId, @PathVariable int ano, @PathVariable int mes) {
     return ResponseEntity.ok(orcamentoService.previstoRealizado(usuarioId, ano, mes));
+  }
+
+  @GetMapping("/{ano}/{mes}/alertas")
+  public ResponseEntity<AlertasDoOrcamentoResponse> alertas(
+      @UsuarioLogado UUID usuarioId, @PathVariable int ano, @PathVariable int mes) {
+    return ResponseEntity.ok(alertaDoOrcamentoService.listar(usuarioId, ano, mes));
   }
 
   @PutMapping("/{ano}/{mes}")

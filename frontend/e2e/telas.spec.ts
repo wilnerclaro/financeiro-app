@@ -33,6 +33,56 @@ test('lança uma despesa escolhendo categoria e subcategoria', async ({ page, is
   ]);
 });
 
+test('avisa quando a despesa passa do previsto e mostra no sino', async ({ page, isMobile }) => {
+  await simularApiDoApp(page);
+  await entrar(page);
+  const sino = page.getByRole('button', { name: /Avisos do orçamento/ });
+  await expect(sino).toHaveAccessibleName('Avisos do orçamento, nenhum agora');
+
+  await page.route('**/api/orcamentos/*/*/alertas', (r) =>
+    r.fulfill({
+      json: {
+        ano: 2026,
+        mes: 11,
+        percentualDeAlerta: 0.9,
+        alertas: [
+          {
+            categoriaId: 'mercado',
+            nome: 'Supermercado',
+            grupo: 'Alimentação',
+            nivel: 'ACIMA_DO_PREVISTO',
+            previsto: 1000,
+            realizado: 1045,
+            desvio: 45,
+            percentualRealizado: 1.045,
+          },
+        ],
+      },
+    }),
+  );
+  const abrir = isMobile
+    ? page
+        .getByRole('navigation', { name: 'Atalhos do celular' })
+        .getByRole('link', { name: 'Novo lançamento' })
+    : page.getByRole('banner').getByRole('button', { name: 'Novo lançamento' });
+  await abrir.click();
+  await page.getByLabel('Valor').click();
+  await page.keyboard.type('105,00');
+  await page.getByRole('combobox', { name: 'Categoria', exact: true }).click();
+  await page.getByRole('option', { name: /Alimentação/ }).click();
+  await page.getByRole('combobox', { name: 'Subcategoria', exact: true }).click();
+  await page.getByRole('option', { name: 'Supermercado' }).click();
+  await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+
+  await expect(page.getByText('Supermercado passou do previsto')).toBeVisible();
+  await expect(sino).toHaveAccessibleName(/1 categoria perto ou acima do previsto/);
+  await sino.click();
+  const painel = page.getByRole('region', { name: 'Avisos do orçamento' });
+  await expect(painel).toContainText('104,5%');
+  await painel.getByRole('link', { name: /Supermercado passou do previsto/ }).click();
+  await expect(page).toHaveURL(/\/orcamento$/);
+});
+
 test('paga a fatura do cartão pela tela de contas', async ({ page }) => {
   const api = await simularApiDoApp(page);
   await entrar(page);

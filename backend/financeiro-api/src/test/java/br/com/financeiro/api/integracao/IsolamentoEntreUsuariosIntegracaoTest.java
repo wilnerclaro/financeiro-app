@@ -197,6 +197,13 @@ class IsolamentoEntreUsuariosIntegracaoTest extends IntegracaoTest {
         .andExpect(jsonPath("$.despesas.total.previsto").value(0.0));
     consultar("/api/orcamentos/2026", usuarioB)
         .andExpect(jsonPath("$.linhas[?(@.categoriaId == '" + categoriaA + "')]").isEmpty());
+    criarLancamentoEm(usuarioA, contaA, categoriaA, "DESPESA", "290.00", HOJE, null, HOJE)
+        .andExpect(status().isCreated());
+    consultar("/api/orcamentos/2026/6/alertas", usuarioA)
+        .andExpect(jsonPath("$.alertas[0].categoriaId").value(categoriaA.toString()));
+    consultar("/api/orcamentos/2026/6/alertas", usuarioB)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.alertas").isEmpty());
   }
 
   @Test

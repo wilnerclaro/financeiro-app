@@ -81,8 +81,10 @@ O Independenciômetro usa outra escala: o verde fica mais escuro conforme a rend
 - Fixo no topo, com fundo translúcido e desfoque.
 - Marca "financeiro" com o logo; leva ao Início.
 - Menu em pílulas: Início, Lançamentos, Orçamento, Categorias, Contas. O item ativo fica preenchido com a cor primária; Orçamento continua ativo nas telas do ano e do previsto.
-- À direita: Importar extrato (contorno), botão de tema sol/lua com dica e "+ Lançar" (cheio).
-- Abaixo de 1100 px some o Importar extrato. Abaixo de 700 px o menu vira uma faixa rolável numa segunda linha.
+- À direita: Importar extrato (contorno), "+ Lançar" (cheio), sino dos avisos do orçamento e botão de tema sol/lua com dica.
+- Sino: contador das categorias de despesa do mês atual a partir de 90% do previsto, laranja quando só há categorias no limite e vermelho quando alguma passou. Abre um `p-popover` com cada categoria, o uso em barra e o link para o Orçamento. Atualiza ao trocar de tela e ao concluir uma importação.
+- Ao salvar uma despesa cuja categoria chegou ao limite ou passou do previsto no mês da competência, aparece um segundo aviso (`warn` amarelo ou `error` vermelho) com quanto resta ou quanto passou. Vem de `GET /api/orcamentos/{ano}/{mes}/alertas`.
+- Abaixo de 1320 px o Importar extrato fica só com o ícone. Abaixo de 700 px o menu vira uma faixa rolável numa segunda linha.
 
 ### Padrões comuns
 
