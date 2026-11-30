@@ -1,5 +1,6 @@
 package br.com.financeiro.api.orcamento.docs;
 
+import br.com.financeiro.api.orcamento.dto.AlertasDoOrcamentoResponse;
 import br.com.financeiro.api.orcamento.dto.CopiaDePrevistoResponse;
 import br.com.financeiro.api.orcamento.dto.CopiarPrevistoRequest;
 import br.com.financeiro.api.orcamento.dto.DefinirOrcamentoRequest;
@@ -31,6 +32,18 @@ public interface OrcamentoApiDoc {
   @ApiResponse(responseCode = "200", description = "Relatório do mês")
   @ApiResponse(responseCode = "400", description = "Ano ou mês inválido")
   ResponseEntity<PrevistoRealizadoResponse> previstoRealizado(
+      @UsuarioLogado UUID usuarioId, @PathVariable int ano, @PathVariable int mes);
+
+  @Operation(
+      summary = "Categorias perto ou acima do previsto no mês",
+      description =
+          "Despesas com previsto cujo realizado chegou ao percentual de alerta (90%) ou passou "
+              + "do previsto. Considera a categoria onde o previsto é definido: a subcategoria, "
+              + "ou o grupo quando ele não tem subcategorias. O realizado segue o Previsto x "
+              + "Realizado: lançamentos pagos pela competência.")
+  @ApiResponse(responseCode = "200", description = "Avisos do mês, do maior uso para o menor")
+  @ApiResponse(responseCode = "400", description = "Ano ou mês inválido")
+  ResponseEntity<AlertasDoOrcamentoResponse> alertas(
       @UsuarioLogado UUID usuarioId, @PathVariable int ano, @PathVariable int mes);
 
   @Operation(

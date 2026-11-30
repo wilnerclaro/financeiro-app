@@ -15,12 +15,14 @@ import {
   provedoresDeTeste,
 } from '../../../../../testing/dados-de-teste';
 import { Lancar } from './lancar';
+import { AlertasDoOrcamento } from '../../../orcamento/state/alertas-do-orcamento';
 import { ContaDialogo } from '../../../contas/components/conta-dialogo/conta-dialogo';
 
 describe('Lancar', () => {
   let fixture: ComponentFixture<Lancar>;
   let http: HttpTestingController;
   let router: Router;
+  const avisarDoLancamento = vi.fn();
 
   function criar(id?: string): void {
     fixture = TestBed.createComponent(Lancar);
@@ -37,8 +39,10 @@ describe('Lancar', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         ...provedoresDeTeste(),
+        { provide: AlertasDoOrcamento, useValue: { avisarDoLancamento } },
       ],
     });
+    avisarDoLancamento.mockReset();
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
@@ -280,6 +284,7 @@ describe('Lancar', () => {
 
     expect(router.navigateByUrl).toHaveBeenCalledWith('/lancamentos');
     expect(avisos).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Lançamento salvo' }));
+    expect(avisarDoLancamento).toHaveBeenCalledWith('cat-mercado', '2026-11-10');
   });
 
   it('lança e limpa para o próximo, mantendo conta e tipo', async () => {
@@ -306,8 +311,9 @@ describe('Lancar', () => {
         observacao: 'Empresa X',
       }),
     );
-    pedido.flush(lancamento());
+    pedido.flush(lancamento({ tipo: 'RECEITA', categoriaId: 'cat-salario' }));
 
+    expect(avisarDoLancamento).not.toHaveBeenCalled();
     expect(tela()['valor']()).toBeNull();
     expect(tela()['categoriaId']()).toBeNull();
     expect(tela()['grupoId']()).toBeNull();
@@ -344,13 +350,16 @@ describe('Lancar', () => {
     tela()['contaDestinoId'].set('c2');
     tela()['salvar'](false);
 
-    expect(http.expectOne('/api/transferencias').request.body).toEqual({
+    const pedido = http.expectOne('/api/transferencias');
+    expect(pedido.request.body).toEqual({
       contaOrigemId: 'c1',
       contaDestinoId: 'c2',
       valor: 300,
       dataTransferencia: '2026-11-15',
       descricao: 'Transferência para Carteira',
     });
+    pedido.flush({});
+    expect(avisarDoLancamento).not.toHaveBeenCalled();
   });
 
   it('mostra o erro da API ao salvar', async () => {

@@ -234,6 +234,26 @@ export interface CategoriaComPrevisto {
   percentualRealizado: number;
 }
 
+export type NivelDoAlerta = 'NO_LIMITE' | 'ACIMA_DO_PREVISTO';
+
+export interface AlertaDoOrcamento {
+  categoriaId: string;
+  nome: string;
+  grupo: string | null;
+  nivel: NivelDoAlerta;
+  previsto: number;
+  realizado: number;
+  desvio: number;
+  percentualRealizado: number;
+}
+
+export interface AlertasDoOrcamento {
+  ano: number;
+  mes: number;
+  percentualDeAlerta: number;
+  alertas: AlertaDoOrcamento[];
+}
+
 export interface MesDaEvolucao {
   ano: number;
   mes: number;

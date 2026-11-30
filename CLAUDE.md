@@ -26,7 +26,8 @@ externas em `usuario_identidades`), `usuario`, `categoria` (com receita
 ativa/passiva e categorias padrão da planilha no cadastro), `conta` (saldo
 guardado na conta com `@Version`; cartão de crédito com fechamento e
 vencimento), `lancamentofinanceiro` (ATRASADO calculado na leitura, fatura do
-cartão), `transferencia`, `orcamento` (Previsto x Realizado e resumo anual),
+cartão), `transferencia`, `orcamento` (Previsto x Realizado, resumo anual e avisos de
+limite a partir de 90% do previsto),
 `meta` (metas e sonhos) e `dashboardfinanceiro` (resumo mensal e tela Início
 com o Independenciômetro).
 

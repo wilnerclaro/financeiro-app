@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CopiaDePrevisto, PrevistoRealizado, ResumoAnual } from './api.models';
+import { AlertasDoOrcamento, CopiaDePrevisto, PrevistoRealizado, ResumoAnual } from './api.models';
 
 const BASE = '/api/orcamentos';
 
@@ -11,6 +11,10 @@ export class OrcamentoApi {
 
   doMes(ano: number, mes: number): Observable<PrevistoRealizado> {
     return this.http.get<PrevistoRealizado>(`${BASE}/${ano}/${mes}`);
+  }
+
+  alertas(ano: number, mes: number): Observable<AlertasDoOrcamento> {
+    return this.http.get<AlertasDoOrcamento>(`${BASE}/${ano}/${mes}/alertas`);
   }
 
   doAno(ano: number): Observable<ResumoAnual> {

@@ -51,6 +51,7 @@ import {
   NovaCategoria,
 } from '../../../categorias/components/categoria-dialogo/categoria-dialogo';
 import { ContaDialogo } from '../../../contas/components/conta-dialogo/conta-dialogo';
+import { AlertasDoOrcamento } from '../../../orcamento/state/alertas-do-orcamento';
 
 type TipoDoFormulario = TipoLancamento | 'TRANSFERENCIA';
 
@@ -108,6 +109,7 @@ export class Lancar {
   private readonly categoriasApi = inject(CategoriasApi);
   private readonly inicioApi = inject(InicioApi);
   private readonly avisos = inject(Avisos);
+  private readonly alertasDoOrcamento = inject(AlertasDoOrcamento);
   private readonly router = inject(Router);
   private readonly agora = inject(AGORA);
   private readonly configuracaoApi = inject(ConfiguracaoInicialApi);
@@ -296,19 +298,20 @@ export class Lancar {
     this.salvando.set(true);
     const descricao = this.descricaoFinal();
     const valor = this.valor()!;
-    const pedido: Observable<unknown> = this.ehTransferencia()
-      ? this.transferenciasApi.criar(this.pedidoDeTransferencia())
+    const pedido: Observable<Lancamento | null> = this.ehTransferencia()
+      ? this.transferenciasApi.criar(this.pedidoDeTransferencia()).pipe(map(() => null))
       : this.editando()
         ? this.lancamentosApi.atualizar(this.id()!, this.pedidoDeLancamento())
         : this.lancamentosApi.criar(this.pedidoDeLancamento());
 
     pedido.subscribe({
-      next: () => {
+      next: (salvo) => {
         this.salvando.set(false);
         this.avisos.sucesso(
           this.editando() ? 'Lançamento atualizado' : 'Lançamento salvo',
           `${descricao} · ${brl(valor)}`,
         );
+        this.avisarSeChegouAoLimite(salvo);
         if (this.primeirosPassos()) {
           this.lancamentoRegistrado.set(true);
           this.concluirConfiguracao();
@@ -323,6 +326,15 @@ export class Lancar {
         this.avisos.erro('Não foi possível salvar', erro);
       },
     });
+  }
+
+  private avisarSeChegouAoLimite(lancamento: Lancamento | null): void {
+    if (lancamento?.tipo === 'DESPESA' && lancamento.status !== 'CANCELADO') {
+      this.alertasDoOrcamento.avisarDoLancamento(
+        lancamento.categoriaId,
+        lancamento.dataCompetencia,
+      );
+    }
   }
 
   protected concluirConfiguracao(): void {
