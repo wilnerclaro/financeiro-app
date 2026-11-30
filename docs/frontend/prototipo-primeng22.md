@@ -111,7 +111,7 @@ O Independenciômetro usa outra escala: o verde fica mais escuro conforme a rend
 | Últimos lançamentos | Quatro últimos com categoria, conta e data; "Ver todos" | lista, `p-avatar` |
 | Para onde foi o dinheiro | Fatias por grupo | `p-metergroup` |
 
-Regras: a barra do mês fica verde quando a sobra é 30% ou mais do que entrou, e vermelha abaixo disso. "Lançar agora" grava e mostra o aviso com o novo saldo.
+Regras: as barras partem de uma linha zero. A barra fica verde quando a sobra é 30% ou mais do que entrou, verde claro quando sobrou abaixo disso e vermelha, descendo da linha zero, quando faltou (pedido de 26/11/2026). "Lançar agora" grava e mostra o aviso com o novo saldo.
 
 ### Lançamentos · [Figma](https://www.figma.com/design/kDe6zUxKPvxKQO7GGRB6CG?node-id=17-13)
 

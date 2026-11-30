@@ -125,7 +125,7 @@ Substitui a direção "v3 em blocos" de 12/11/2026. Referência aprovada: o Iní
 
 - **Receita sempre azul, despesa sempre vermelha** (pedido de 13/11/2026), em valor, ícone, filtro e total. Sobra/economia em verde. Cor nunca é o único sinal: valor leva sinal (+ / −) e texto para leitor de tela ("Receita", "Despesa").
 - **Escala do orçamento**, para barra, número e status: abaixo de 70% do previsto "No ritmo" (verde), de 70% a 89% "Atenção" (âmbar), de 90% a 100% "No limite" (laranja), acima de 100% "Acima do previsto" (vermelho). O status vai sempre em texto ao lado da barra.
-- **Sobra do mês**: verde quando guardou 30% ou mais da receita (meta C178), destaque de atenção abaixo disso; a meta aparece como linha tracejada com legenda.
+- **Sobra e saldo** (aprovado em 26/11/2026): valor de sobra ou saldo verde quando positivo e vermelho quando negativo; saldo de conta positivo fica neutro. Em gráfico, barra verde quando guardou 30% ou mais da receita (meta C178), verde claro quando sobrou abaixo da meta e vermelha, abaixo da linha zero, quando faltou; a meta aparece como linha tracejada com legenda. No formulário de lançamento, o valor fica vermelho em despesa, azul em receita e neutro em transferência.
 - **Independenciômetro** em tons de verde por faixa (0, 10, 20, 30, 50%+), com variação contra o mês anterior e próximo marco em reais. Enquanto a API não tiver receita ativa/passiva, mostre o lugar reservado com a explicação, nunca um número estimado.
 - Status de lançamento (`PENDENTE`, `PAGO`, `ATRASADO`, `CANCELADO`) têm cor própria e rótulo legível.
 

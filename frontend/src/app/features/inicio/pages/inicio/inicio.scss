@@ -70,26 +70,47 @@ h2 {
 
 .trilho {
   position: relative;
-  display: flex;
   flex: 1;
-  align-items: flex-end;
-  justify-content: center;
   width: 100%;
 }
 
 .barra-sobra {
+  position: absolute;
+  inset-inline: 0;
   width: min(36px, 70%);
   min-height: 2px;
+  margin-inline: auto;
   border-radius: 4px 4px 0 0;
-  background: var(--p-primary-color);
+}
+
+.barra-sobra.faltou {
+  border-radius: 0 0 4px 4px;
+  transform-origin: top;
+}
+
+.barra-sobra.meta,
+.ponto.meta {
+  background: var(--ok);
 }
 
 .barra-sobra.abaixo,
 .ponto.abaixo {
+  background: color-mix(in srgb, var(--ok) 45%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--ok);
+}
+
+.barra-sobra.faltou,
+.ponto.faltou {
   background: var(--des);
 }
 
-.meta {
+.zero {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--p-text-muted-color);
+}
+
+.linha-meta {
   position: absolute;
   inset-inline: 10%;
   border-top: 2px dashed var(--p-text-muted-color);
@@ -108,10 +129,6 @@ h2 {
   height: 8px;
   margin-right: -8px;
   border-radius: 2px;
-}
-
-.ponto.bom {
-  background: var(--p-primary-color);
 }
 
 .tracejado {

@@ -164,6 +164,92 @@ export class OrcamentoAno {
     ];
   });
 
+  protected readonly graficoDoGuardou = computed(() => {
+    const r = valorDe(this.resumo);
+    if (!r) {
+      return null;
+    }
+    const cores = this.cores();
+    const passados = r.meses.filter((m) => !this.mesFuturo(m.mes));
+    const corDoMes = (m: TotaisDoMes) =>
+      m.guardou < 0
+        ? cores.des
+        : m.percentualGuardado >= META_DE_GUARDAR
+          ? cores.ok
+          : comTransparencia(cores.ok, 0.45);
+    const negativos = passados.filter((m) => m.guardou < 0).length;
+    const dados: ChartData<'bar' | 'line', (number | null)[], string> = {
+      labels: MESES_CURTOS,
+      datasets: [
+        {
+          type: 'line',
+          label: 'Meta: 30% do que entrou',
+          data: r.meses.map((m) =>
+            this.mesFuturo(m.mes) ? null : m.receitas.realizado * META_DE_GUARDAR,
+          ),
+          borderColor: cores.texto,
+          borderDash: [6, 5],
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHoverRadius: 3,
+          fill: false,
+          tension: 0,
+        },
+        {
+          type: 'bar',
+          label: 'Guardou',
+          data: r.meses.map((m) => (this.mesFuturo(m.mes) ? null : m.guardou)),
+          backgroundColor: r.meses.map(corDoMes),
+          borderColor: r.meses.map((m) => (m.guardou < 0 ? cores.des : cores.ok)),
+          borderWidth: 1.5,
+          borderRadius: 4,
+          maxBarThickness: 36,
+        },
+      ],
+    };
+    return {
+      dados,
+      resumo: `Quanto sobrou em cada mês de ${this.ano()}. ${
+        negativos
+          ? `${negativos} ${negativos === 1 ? 'mês fechou' : 'meses fecharam'} no vermelho.`
+          : 'Nenhum mês fechou no vermelho.'
+      } Os valores estão na linha Guardou da tabela abaixo.`,
+    };
+  });
+
+  protected readonly opcoesDoGuardou = computed<ChartOptions<'bar'>>(() => {
+    const cores = this.cores();
+    const base = this.opcoesDoGrafico();
+    return {
+      maintainAspectRatio: false,
+      animation: base.animation as ChartOptions<'bar'>['animation'],
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (item: TooltipItem<'bar'>) =>
+              `${item.dataset.label}: ${brl(item.parsed.y ?? 0)}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: cores.texto, maxRotation: 0, autoSkipPadding: 8 },
+          border: { display: false },
+        },
+        y: {
+          grid: {
+            color: (contexto) => (contexto.tick.value === 0 ? cores.texto : cores.grade),
+          },
+          border: { display: false },
+          ticks: { color: cores.texto, maxTicksLimit: 5, callback: (v) => COMPACTO.format(+v) },
+        },
+      },
+    };
+  });
+
   protected readonly opcoesDoGrafico = computed<ChartOptions<'line'>>(() => {
     const cores = this.cores();
     return {
@@ -281,6 +367,7 @@ export class OrcamentoAno {
     return {
       rec: this.corDoToken('--rec', '#7cb4ff'),
       des: this.corDoToken('--des', '#ff6b6b'),
+      ok: this.corDoToken('--ok', '#5fd3a6'),
       texto: this.corDoToken('--p-text-muted-color', '#93a39c'),
       grade: this.corDoToken('--p-content-border-color', '#222b28'),
     };

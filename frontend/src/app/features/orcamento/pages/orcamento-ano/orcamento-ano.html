@@ -91,6 +91,24 @@
           </div>
         </section>
       }
+      @if (graficoDoGuardou(); as g) {
+        <section class="grafico superficie largo" aria-labelledby="graf-guardou">
+          <h2 id="graf-guardou" class="titulo-secao">
+            Guardou <span class="aux">· o que sobrou em cada mês</span>
+          </h2>
+          <div class="area" role="img" [attr.aria-label]="g.resumo">
+            <p-chart type="bar" [data]="g.dados" [options]="opcoesDoGuardou()" height="220px" />
+          </div>
+          <p class="legenda aux">
+            <span><span class="amostra meta" aria-hidden="true"></span>Atingiu a meta</span>
+            <span
+              ><span class="amostra abaixo" aria-hidden="true"></span>Sobrou, abaixo da meta</span
+            >
+            <span><span class="amostra faltou" aria-hidden="true"></span>Faltou</span>
+            <span><span class="tracejado" aria-hidden="true"></span>Meta: 30% do que entrou</span>
+          </p>
+        </section>
+      }
     </div>
 
     <section class="secao" aria-labelledby="tabela-t">

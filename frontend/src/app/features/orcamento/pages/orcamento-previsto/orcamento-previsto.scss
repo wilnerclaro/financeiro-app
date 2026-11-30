@@ -57,6 +57,12 @@
   font-size: 14px;
 }
 
+.sobra-prevista {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e2);
+}
+
 .acoes {
   margin-left: auto;
 }
