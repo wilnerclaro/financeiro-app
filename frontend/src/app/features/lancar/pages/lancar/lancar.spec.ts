@@ -92,7 +92,10 @@ describe('Lancar', () => {
       ['Moradia', ['Conta de luz']],
       ['Pet', []],
     ]);
+    expect(el().querySelector('form')!.classList).toContain('despesa');
     tela()['escolherTipo']('RECEITA');
+    await fixture.whenStable();
+    expect(el().querySelector('form')!.classList).toContain('receita');
     expect(
       tela()
         ['grupos']()

@@ -1,4 +1,4 @@
-import { nivelDoOrcamento, statusDoOrcamento } from './orcamento';
+import { corDoSaldo, nivelDoOrcamento, statusDoOrcamento } from './orcamento';
 
 describe('escala do orçamento', () => {
   it.each([
@@ -10,5 +10,15 @@ describe('escala do orçamento', () => {
   ])('%s do previsto é %s', (fracao, nivel, status) => {
     expect(nivelDoOrcamento(fracao)).toBe(nivel);
     expect(statusDoOrcamento(fracao)).toBe(status);
+  });
+});
+
+describe('cor do saldo', () => {
+  it.each([
+    [150, 'ok'],
+    [0, ''],
+    [-0.01, 'des'],
+  ])('%s fica %s', (valor, cor) => {
+    expect(corDoSaldo(valor)).toBe(cor);
   });
 });

@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { EllipsisVertical, Plus, Tags } from 'lucide';
+import { ChevronDown, ChevronUp, EllipsisVertical, Plus, Search, Tags } from 'lucide';
 import { ConfirmationService, MenuItem } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Dialog } from 'primeng/dialog';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
@@ -20,11 +22,20 @@ import { EstadoVazio } from '../../../../shared/components/estado-vazio/estado-v
 import { Icone } from '../../../../shared/components/icone/icone';
 import { Avisos } from '../../../../shared/util/avisos';
 import { valorDe } from '../../../../shared/util/recurso';
+import { normalizarBusca } from '../../../../shared/util/texto';
 
 interface GrupoDeCategorias {
   categoria: Categoria;
   subcategorias: Categoria[];
 }
+
+interface GrupoNaTela extends GrupoDeCategorias {
+  visiveis: Categoria[];
+  escondidas: number;
+  aberto: boolean;
+}
+
+const SUBCATEGORIAS_A_MOSTRAR = 8;
 
 const TIPOS: { label: string; value: TipoCategoria }[] = [
   { label: 'Despesas', value: 'DESPESA' },
@@ -43,6 +54,8 @@ const FONTES: { label: string; value: FonteReceita }[] = [
     Button,
     ConfirmDialog,
     Dialog,
+    IconField,
+    InputIcon,
     InputText,
     Menu,
     Select,
@@ -63,9 +76,10 @@ export class Categorias {
   private readonly confirmacao = inject(ConfirmationService);
   private readonly avisos = inject(Avisos);
 
-  protected readonly icones = { EllipsisVertical, Plus, Tags };
+  protected readonly icones = { ChevronDown, ChevronUp, EllipsisVertical, Plus, Search, Tags };
   protected readonly tipos = TIPOS;
   protected readonly fontes = FONTES;
+  protected readonly limite = SUBCATEGORIAS_A_MOSTRAR;
   protected readonly esqueletoDosGrupos = [
     { titulo: '9rem', subcategorias: ['7rem', '5rem', '8rem'] },
     { titulo: '7rem', subcategorias: ['6rem', '7rem'] },
@@ -74,6 +88,8 @@ export class Categorias {
 
   protected readonly tipo = signal<TipoCategoria>('DESPESA');
   protected readonly mostrarInativas = signal(false);
+  protected readonly busca = signal('');
+  protected readonly abertos = signal(new Set<string>());
   protected readonly acoes = signal<MenuItem[]>([]);
 
   protected readonly dialogoAberto = signal(false);
@@ -105,6 +121,25 @@ export class Categorias {
       }));
   });
 
+  protected readonly termo = computed(() => normalizarBusca(this.busca()));
+
+  protected readonly gruposNaTela = computed<GrupoNaTela[]>(() => {
+    const termo = this.termo();
+    if (termo) {
+      const encontra = (c: Categoria) => normalizarBusca(c.nome).includes(termo);
+      return this.grupos().flatMap((g) => {
+        const nomeBate = encontra(g.categoria);
+        const visiveis = nomeBate ? g.subcategorias : g.subcategorias.filter(encontra);
+        return nomeBate || visiveis.length ? [{ ...g, visiveis, escondidas: 0, aberto: true }] : [];
+      });
+    }
+    return this.grupos().map((g) => {
+      const aberto = this.abertos().has(g.categoria.id);
+      const visiveis = aberto ? g.subcategorias : g.subcategorias.slice(0, SUBCATEGORIAS_A_MOSTRAR);
+      return { ...g, visiveis, escondidas: g.subcategorias.length - visiveis.length, aberto };
+    });
+  });
+
   protected readonly opcoesDePai = computed(() => {
     const editando = this.emEdicao();
     return this.todas()
@@ -127,6 +162,14 @@ export class Categorias {
 
   protected escolherTipo(tipo: TipoCategoria): void {
     this.tipo.set(tipo);
+  }
+
+  protected alternarGrupo(id: string): void {
+    const abertos = new Set(this.abertos());
+    if (!abertos.delete(id)) {
+      abertos.add(id);
+    }
+    this.abertos.set(abertos);
   }
 
   protected novaCategoria(paiId: string | null = null): void {

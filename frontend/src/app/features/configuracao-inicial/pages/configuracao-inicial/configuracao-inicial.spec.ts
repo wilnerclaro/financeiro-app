@@ -147,6 +147,9 @@ describe('Configuração inicial', () => {
     http.expectNone('/api/lancamentos-financeiros');
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('Seu ponto de partida está pronto');
+    const sobra = fixture.nativeElement.querySelectorAll('.resumo strong')[1] as HTMLElement;
+    expect(sobra.classList.contains('ok')).toBe(tela()['sobra']() > 0);
+    expect(sobra.classList.contains('des')).toBe(tela()['sobra']() < 0);
     tela()['continuar']();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/');
     tela()['irPara']('OBJETIVO');

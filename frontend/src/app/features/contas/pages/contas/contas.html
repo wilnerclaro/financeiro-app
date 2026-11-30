@@ -99,7 +99,14 @@
             </p-button>
           </div>
           <p class="saldo num" [class.des]="c.saldoAtual < 0">{{ brl(c.saldoAtual) }}</p>
-          <p class="aux num">{{ variacao(c.variacaoDesdeSaldoInicial) }} desde o saldo inicial</p>
+          <p class="aux num">
+            <span
+              [class.ok]="c.variacaoDesdeSaldoInicial > 0"
+              [class.des]="c.variacaoDesdeSaldoInicial < 0"
+              >{{ variacao(c.variacaoDesdeSaldoInicial) }}</span
+            >
+            desde o saldo inicial
+          </p>
           @if (c.tipo === 'CARTAO_CREDITO') {
             <div class="linha">
               <span class="aux"

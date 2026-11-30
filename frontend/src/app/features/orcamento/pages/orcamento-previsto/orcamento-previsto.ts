@@ -89,6 +89,19 @@ export class OrcamentoPrevisto {
     return this.editados().get(categoriaId) ?? this.originais().get(categoriaId) ?? 0;
   }
 
+  protected readonly totais = computed(() => {
+    const [despesas, receitas] = this.blocos().map((bloco) =>
+      bloco.linhas
+        .filter((l) => l.editavel)
+        .reduce((total, l) => total + this.valorDe(l.categoriaId), 0),
+    );
+    return { despesas, receitas, sobra: receitas - despesas };
+  });
+
+  protected totalDo(tipo: string): number {
+    return tipo === 'DESPESA' ? this.totais().despesas : this.totais().receitas;
+  }
+
   protected somaDe(linha: LinhaDoPrevisto): number {
     return linha.filhos.reduce((total, id) => total + this.valorDe(id), 0);
   }

@@ -23,3 +23,12 @@ export function nivelDoOrcamento(fracaoUsada: number): NivelDoOrcamento {
 export function statusDoOrcamento(fracaoUsada: number): string {
   return STATUS[nivelDoOrcamento(fracaoUsada)];
 }
+
+export type CorDoSaldo = 'ok' | 'des' | '';
+
+export function corDoSaldo(valor: number): CorDoSaldo {
+  if (valor > 0) {
+    return 'ok';
+  }
+  return valor < 0 ? 'des' : '';
+}

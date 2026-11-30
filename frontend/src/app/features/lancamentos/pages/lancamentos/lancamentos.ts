@@ -43,6 +43,7 @@ import {
   dataCurta,
 } from '../../../../shared/util/formatacao';
 import { valorDe } from '../../../../shared/util/recurso';
+import { normalizarBusca } from '../../../../shared/util/texto';
 
 export type FiltroDeLancamentos = 'todos' | 'apagar' | 'atrasados' | 'receitas' | 'despesas';
 
@@ -146,13 +147,13 @@ export class Lancamentos {
   );
 
   protected readonly filtrados = computed(() => {
-    const termo = this.normalizar(this.busca());
+    const termo = normalizarBusca(this.busca());
     const filtro = this.filtroAtual();
     return this.lancamentos().filter(
       (l) =>
         this.passaNoFiltro(l, filtro) &&
         (!termo ||
-          this.normalizar(`${l.descricao} ${l.nomeCategoria} ${l.nomeConta}`).includes(termo)),
+          normalizarBusca(`${l.descricao} ${l.nomeCategoria} ${l.nomeConta}`).includes(termo)),
     );
   });
 
@@ -298,9 +299,5 @@ export class Lancamentos {
     const dia = paraDate(data);
     const semana = dia.toLocaleDateString('pt-BR', { weekday: 'long' });
     return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${dataCompleta(data)}`;
-  }
-
-  private normalizar(texto: string): string {
-    return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   }
 }

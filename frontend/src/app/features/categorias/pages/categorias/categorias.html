@@ -22,17 +22,31 @@
     </div>
   </header>
 
-  <p-selectbutton
-    [options]="tipos"
-    optionLabel="label"
-    optionValue="value"
-    [ngModel]="tipo()"
-    (ngModelChange)="escolherTipo($event)"
-    [allowEmpty]="false"
-    size="small"
-    ariaLabelledBy="rotulo-tipo-categoria"
-  />
-  <span id="rotulo-tipo-categoria" class="sr-only">Tipo de categoria</span>
+  <div class="filtros">
+    <p-selectbutton
+      [options]="tipos"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="tipo()"
+      (ngModelChange)="escolherTipo($event)"
+      [allowEmpty]="false"
+      size="small"
+      ariaLabelledBy="rotulo-tipo-categoria"
+    />
+    <span id="rotulo-tipo-categoria" class="sr-only">Tipo de categoria</span>
+    <p-iconfield iconPosition="left" class="busca">
+      <p-inputicon><app-icone [icone]="icones.Search" /></p-inputicon>
+      <input
+        pInputText
+        type="search"
+        size="small"
+        placeholder="Buscar categoria ou subcategoria"
+        aria-label="Buscar categorias"
+        [ngModel]="busca()"
+        (ngModelChange)="busca.set($event)"
+      />
+    </p-iconfield>
+  </div>
 
   @if (categorias.error()) {
     <app-estado-erro
@@ -58,7 +72,7 @@
     </ul>
   } @else {
     <ul class="grupos superficie cascata">
-      @for (g of grupos(); track g.categoria.id) {
+      @for (g of gruposNaTela(); track g.categoria.id) {
         <li [class.inativa]="!g.categoria.ativa">
           <div class="linha">
             <div>
@@ -66,6 +80,9 @@
               <p class="aux">
                 @if (g.categoria.fonteReceita) {
                   Renda {{ g.categoria.fonteReceita === 'PASSIVA' ? 'passiva' : 'ativa' }} ·
+                }
+                @if (termo() && g.visiveis.length !== g.subcategorias.length) {
+                  {{ g.visiveis.length }} de
                 }
                 {{ g.subcategorias.length }}
                 {{ g.subcategorias.length === 1 ? 'subcategoria' : 'subcategorias' }}
@@ -84,31 +101,69 @@
               <app-icone [icone]="icones.EllipsisVertical" />
             </p-button>
           </div>
-          @if (g.subcategorias.length) {
-            <ul class="chips">
-              @for (s of g.subcategorias; track s.id) {
-                <li>
-                  <button
-                    type="button"
-                    class="chip"
-                    [class.inativa]="!s.ativa"
-                    [attr.aria-label]="'Ações de ' + s.nome"
-                    (click)="abrirAcoes(menu, $event, s, false)"
-                  >
-                    {{ s.nome }}{{ s.ativa ? '' : ' (inativa)' }}
-                  </button>
-                </li>
-              }
-            </ul>
-          }
+          <ul class="chips" [attr.aria-label]="'Subcategorias de ' + g.categoria.nome">
+            @for (s of g.visiveis; track s.id) {
+              <li>
+                <button
+                  type="button"
+                  class="chip"
+                  [class.inativa]="!s.ativa"
+                  [attr.aria-label]="'Ações de ' + s.nome"
+                  (click)="abrirAcoes(menu, $event, s, false)"
+                >
+                  {{ s.nome }}{{ s.ativa ? '' : ' (inativa)' }}
+                </button>
+              </li>
+            }
+            @if (!termo() && g.escondidas) {
+              <li>
+                <button
+                  type="button"
+                  class="chip mais"
+                  [attr.aria-expanded]="false"
+                  (click)="alternarGrupo(g.categoria.id)"
+                >
+                  + {{ g.escondidas }} {{ g.escondidas === 1 ? 'outra' : 'outras' }}
+                  <app-icone [icone]="icones.ChevronDown" [tamanho]="14" />
+                </button>
+              </li>
+            } @else if (!termo() && g.aberto && g.subcategorias.length > limite) {
+              <li>
+                <button
+                  type="button"
+                  class="chip mais"
+                  [attr.aria-expanded]="true"
+                  (click)="alternarGrupo(g.categoria.id)"
+                >
+                  Mostrar menos <app-icone [icone]="icones.ChevronUp" [tamanho]="14" />
+                </button>
+              </li>
+            }
+            @if (g.categoria.ativa && !termo()) {
+              <li>
+                <button
+                  type="button"
+                  class="chip nova"
+                  [attr.aria-label]="'Nova subcategoria em ' + g.categoria.nome"
+                  (click)="novaCategoria(g.categoria.id)"
+                >
+                  <app-icone [icone]="icones.Plus" [tamanho]="14" /> Subcategoria
+                </button>
+              </li>
+            }
+          </ul>
         </li>
       } @empty {
         <li>
-          <app-estado-vazio
-            [icone]="icones.Tags"
-            titulo="Nenhuma categoria deste tipo"
-            texto="Crie um grupo e, dentro dele, as subcategorias que você usa no dia a dia."
-          />
+          @if (termo()) {
+            <p class="aux nada">Nenhuma categoria ou subcategoria com “{{ busca().trim() }}”.</p>
+          } @else {
+            <app-estado-vazio
+              [icone]="icones.Tags"
+              titulo="Nenhuma categoria deste tipo"
+              texto="Crie um grupo e, dentro dele, as subcategorias que você usa no dia a dia."
+            />
+          }
         </li>
       }
     </ul>

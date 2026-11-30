@@ -151,6 +151,50 @@ describe('Inicio', () => {
     expect(texto()).toContain('23,1% · abaixo');
   });
 
+  it('pinta a sobra de verde, o abaixo da meta de verde claro e a falta de vermelho', async () => {
+    const dados = inicio();
+    await responder({
+      ...dados,
+      evolucao: [
+        {
+          ...dados.evolucao[0],
+          mes: 9,
+          entrou: 7000,
+          saiu: 8000,
+          sobrou: -1000,
+          atingiuMeta30: false,
+        },
+        ...dados.evolucao,
+      ],
+    });
+
+    expect(el().querySelector('.kpi .valor')!.className).toContain('ok');
+    const barras = [...el().querySelectorAll<HTMLElement>('.barra-sobra')];
+    expect(
+      barras.map((b) => ['faltou', 'abaixo', 'meta'].find((c) => b.classList.contains(c))),
+    ).toEqual(['faltou', 'abaixo', 'meta']);
+    const zero = parseFloat(el().querySelector<HTMLElement>('.zero')!.style.bottom);
+    expect(zero).toBe(25);
+    expect(parseFloat(barras[0].style.bottom) + parseFloat(barras[0].style.height)).toBe(zero);
+    expect(parseFloat(barras[2].style.bottom)).toBe(zero);
+    expect(el().querySelector('.grafico')?.getAttribute('aria-label')).toContain(
+      '1 mês fechou no vermelho',
+    );
+
+    fixture.componentInstance['vista'].set('Tabela');
+    await fixture.whenStable();
+    const classes = [...el().querySelectorAll('tbody tr')].map((tr) =>
+      [...tr.querySelectorAll('td')]
+        .slice(1)
+        .map((td) => td.className.replace(/\s*(n|num)\b/g, '').trim()),
+    );
+    expect(classes).toEqual([
+      ['rec', 'des', 'des', 'des'],
+      ['rec', 'des', 'ok', 'amb'],
+      ['rec', 'des', 'ok', 'ok'],
+    ]);
+  });
+
   it('mostra o estado vazio quando o mês não tem movimento', async () => {
     await responder(INICIO_VAZIO);
     expect(texto()).toContain('Nenhum lançamento em novembro');
@@ -184,6 +228,8 @@ describe('Inicio', () => {
     expect(el().querySelector('.grafico')?.getAttribute('aria-label')).toContain(
       'Todos os meses atingiram',
     );
+    expect(el().querySelector('.kpi .valor')!.className).toContain('des');
+    expect(el().querySelector('.zero')).toBeNull();
   });
 
   it('mostra quanto passou do previsto', async () => {

@@ -259,7 +259,7 @@ describe('Orçamento', () => {
       expect(kpis[2]).toContain('84,7% do que entrou · meta 30%');
       expect(el.querySelectorAll('.kpi .delta.ok')).toHaveLength(1);
       expect(kpis[3]).toContain('de 10% em jan para 25% em nov');
-      expect(el.querySelectorAll('p-chart')).toHaveLength(2);
+      expect(el.querySelectorAll('p-chart')).toHaveLength(3);
       expect(el.querySelector('.grafico .area')!.getAttribute('aria-label')).toMatch(
         /em novembro, R\$\s8\.200,00 realizados/,
       );
@@ -282,6 +282,29 @@ describe('Orçamento', () => {
       expect(celulas(linha(el, 'Guardou'))[0].className).toContain('ok');
       expect(celulas(linha(el, 'Guardou'))[4].className).toContain('vazio');
       expect(celulas(linha(el, 'Independenciômetro'))[10].textContent!.trim()).toBe('25%');
+    });
+
+    it('pinta o guardou de cada mês conforme sobrou ou faltou', async () => {
+      const fixture = TestBed.createComponent(OrcamentoAno);
+      TestBed.tick();
+      http.expectOne('/api/orcamentos/2026').flush(RESUMO_ANUAL);
+      await fixture.whenStable();
+      const graficos = fixture.debugElement.queryAll(By.directive(UIChart));
+      const guardou = graficos[2].componentInstance as UIChart;
+      const [meta, barras] = guardou.data()!.datasets;
+      const fundo = barras.backgroundColor as string[];
+      const borda = barras.borderColor as string[];
+
+      expect(barras.data.slice(0, 4)).toEqual([7100, 6970, 6900, -1000]);
+      expect(barras.data[11]).toBeNull();
+      expect(meta.data.slice(0, 2)).toEqual([2400, 2400]);
+      expect(fundo[0]).toBe(borda[0]);
+      expect(fundo[3]).toBe(borda[3]);
+      expect(borda[3]).not.toBe(borda[0]);
+      expect(guardou.options()?.plugins?.legend?.display).toBe(false);
+      expect(
+        fixture.nativeElement.querySelector('.largo .area').getAttribute('aria-label'),
+      ).toContain('1 mês fechou no vermelho');
     });
 
     it('anima os gráficos, menos quando o sistema pede menos movimento', async () => {
@@ -337,6 +360,9 @@ describe('Orçamento', () => {
       const guardou = celulas(linha(el, 'Guardou'));
       expect(guardou[0].className).toContain('des');
       expect(guardou[1].className).toContain('amb');
+      expect(el.querySelector('.largo .area')!.getAttribute('aria-label')).toContain(
+        '2 meses fecharam no vermelho',
+      );
       expect(celulas(linha(el, 'Independenciômetro'))[0].className).toContain('vazio');
     });
 
@@ -422,8 +448,21 @@ describe('Orçamento', () => {
         ['Conta de luz', true],
       ]);
       expect(tela['valorDe']('cat-mercado')).toBe(1000);
+      const antes = tela['totais']();
       tela['editar']('cat-padaria', 150);
       expect(tela['somaDe'](linhas[0])).toBe(1150);
+      const depois = tela['totais']();
+      expect(depois.despesas).toBe(antes.despesas + 150);
+      expect(depois.sobra).toBe(depois.receitas - depois.despesas);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      expect([...el.querySelectorAll('.sec-cab .num')].map((s) => s.className)).toEqual([
+        expect.stringContaining('des'),
+        expect.stringContaining('rec'),
+      ]);
+      expect(el.querySelector('.sobra-prevista strong')!.className).toContain(
+        depois.sobra > 0 ? 'ok' : 'des',
+      );
       tela['editar']('cat-mercado', 1000);
       expect(tela['alterados']()).toEqual([['cat-padaria', 150]]);
       tela['descartar']();

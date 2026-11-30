@@ -35,7 +35,13 @@
       <p-skeleton height="2.5rem" />
     </div>
   } @else {
-    <form class="superficie corpo" (ngSubmit)="salvar(false)" novalidate>
+    <form
+      class="superficie corpo"
+      [class.despesa]="tipo() === 'DESPESA'"
+      [class.receita]="tipo() === 'RECEITA'"
+      (ngSubmit)="salvar(false)"
+      novalidate
+    >
       @if (!editando()) {
         <p-selectbutton
           [options]="tipos"

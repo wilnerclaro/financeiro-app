@@ -81,6 +81,8 @@ describe('Contas', () => {
       expect(texto(el)).toContain('R$ 1.580,00');
       expect(texto(el)).toContain('Fecha dia 5 · vence dia 12');
       expect(texto(el)).toContain('− R$ 20,00 desde o saldo inicial');
+      const variacoes = [...el.querySelectorAll('.cartao .aux.num span')].map((s) => s.className);
+      expect(variacoes).toContain('des');
       expect(texto(el)).not.toContain('Antiga');
 
       fixture.componentInstance['mostrarInativas'].set(true);
@@ -242,6 +244,7 @@ describe('Contas', () => {
       expect(tela['opcoesDePagamento']().map((o) => o.value)).toEqual(['c1', 'c2']);
       expect(tela['contaPagamentoId']()).toBe('c1');
       expect(texto(fixture.nativeElement)).toContain('Fechada');
+      expect(fixture.nativeElement.querySelector('.total').className).toContain('des');
 
       tela['iniciarPagamento']();
       tela['contaPagamentoId'].set('c2');

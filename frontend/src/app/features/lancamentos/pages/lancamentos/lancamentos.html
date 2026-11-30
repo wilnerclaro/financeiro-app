@@ -94,7 +94,9 @@
       </div>
       <div>
         <p class="rotulo">Saldo</p>
-        <p class="num forte" [class.des]="totais().saldo < 0">{{ brl(totais().saldo) }}</p>
+        <p class="num forte" [class.ok]="totais().saldo > 0" [class.des]="totais().saldo < 0">
+          {{ brl(totais().saldo) }}
+        </p>
       </div>
     </section>
 

@@ -51,7 +51,7 @@ import {
   dataCurta,
   percentual,
 } from '../../../../shared/util/formatacao';
-import { nivelDoOrcamento, statusDoOrcamento } from '../../../../shared/util/orcamento';
+import { corDoSaldo, nivelDoOrcamento, statusDoOrcamento } from '../../../../shared/util/orcamento';
 import { valorDe } from '../../../../shared/util/recurso';
 
 interface Indicador {
@@ -83,6 +83,8 @@ interface BarraDaSobra {
   sobrou: number;
   percentualGuardado: number;
   atingiuMeta: boolean;
+  situacao: 'meta' | 'abaixo' | 'faltou';
+  base: number;
   altura: number;
   alturaMeta: number;
 }
@@ -134,6 +136,7 @@ export class Inicio {
   protected readonly dataCurta = dataCurta;
   protected readonly percentual = percentual;
   protected readonly nivel = nivelDoOrcamento;
+  protected readonly corDoSaldo = corDoSaldo;
   protected readonly statusDoOrcamento = statusDoOrcamento;
   protected readonly vistas = ['Gráfico', 'Tabela'];
 
@@ -180,20 +183,35 @@ export class Inicio {
     return [...contas, ...categorias];
   });
 
+  private readonly escalaDoGrafico = computed(() => {
+    const evolucao = this.dados()?.evolucao ?? [];
+    const maiorSobra = Math.max(1, ...evolucao.map((m) => Math.max(m.sobrou, m.entrou * 0.3)));
+    const maiorFalta = Math.max(0, ...evolucao.map((m) => -m.sobrou));
+    const total = maiorSobra + maiorFalta;
+    return { total, zero: (maiorFalta / total) * 100 };
+  });
+
+  protected readonly linhaZero = computed(() => Math.round(this.escalaDoGrafico().zero));
+
   protected readonly barras = computed<BarraDaSobra[]>(() => {
     const evolucao = this.dados()?.evolucao ?? [];
-    const maior = Math.max(1, ...evolucao.map((m) => Math.max(Math.abs(m.sobrou), m.entrou * 0.3)));
-    return evolucao.map((m) => ({
-      rotulo: MESES_CURTOS[m.mes - 1],
-      rotuloLongo: `${MESES_LONGOS[m.mes - 1]} de ${m.ano}`,
-      entrou: m.entrou,
-      saiu: m.saiu,
-      sobrou: m.sobrou,
-      percentualGuardado: m.percentualGuardado,
-      atingiuMeta: m.atingiuMeta30,
-      altura: Math.round((Math.abs(m.sobrou) / maior) * 100),
-      alturaMeta: Math.round(((m.entrou * 0.3) / maior) * 100),
-    }));
+    const { total, zero } = this.escalaDoGrafico();
+    return evolucao.map((m) => {
+      const altura = (Math.abs(m.sobrou) / total) * 100;
+      return {
+        rotulo: MESES_CURTOS[m.mes - 1],
+        rotuloLongo: `${MESES_LONGOS[m.mes - 1]} de ${m.ano}`,
+        entrou: m.entrou,
+        saiu: m.saiu,
+        sobrou: m.sobrou,
+        percentualGuardado: m.percentualGuardado,
+        atingiuMeta: m.atingiuMeta30,
+        situacao: m.sobrou < 0 ? 'faltou' : m.atingiuMeta30 ? 'meta' : 'abaixo',
+        base: Math.round(m.sobrou < 0 ? zero - altura : zero),
+        altura: Math.round(altura),
+        alturaMeta: Math.round(zero + ((m.entrou * 0.3) / total) * 100),
+      };
+    });
   });
 
   protected readonly resumoDoGrafico = computed(() => {
@@ -204,7 +222,11 @@ export class Inicio {
     const meta = abaixo.length
       ? `${abaixo.length} ${abaixo.length === 1 ? 'mês ficou' : 'meses ficaram'} abaixo da meta de 30%.`
       : 'Todos os meses atingiram a meta de 30%.';
-    return `Sobra por mês. ${meses}. ${meta}`;
+    const faltou = this.barras().filter((b) => b.sobrou < 0).length;
+    const vermelho = faltou
+      ? ` ${faltou} ${faltou === 1 ? 'mês fechou' : 'meses fecharam'} no vermelho.`
+      : '';
+    return `Sobra por mês. ${meses}. ${meta}${vermelho}`;
   });
 
   protected readonly independencia = computed(() => {
@@ -257,7 +279,7 @@ export class Inicio {
       {
         rotulo: 'Sobra do mês',
         valor: brl(dados.sobrou),
-        cor: dados.sobrou < 0 ? 'des' : '',
+        cor: corDoSaldo(dados.sobrou),
         delta: `${percentual(dados.percentualGuardado)} do que entrou · meta 30%`,
         corDelta: dados.meta30.atingiu ? 'ok' : 'lar',
         seta: dados.meta30.atingiu ? ArrowUpRight : undefined,

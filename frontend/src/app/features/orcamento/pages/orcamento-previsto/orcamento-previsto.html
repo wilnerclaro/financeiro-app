@@ -30,7 +30,12 @@
   } @else {
     @for (bloco of blocos(); track bloco.tipo) {
       <section class="secao" [attr.aria-labelledby]="'prev-' + bloco.tipo">
-        <h2 [id]="'prev-' + bloco.tipo" class="titulo-secao">{{ bloco.titulo }}</h2>
+        <div class="sec-cab">
+          <h2 [id]="'prev-' + bloco.tipo" class="titulo-secao">{{ bloco.titulo }}</h2>
+          <span class="num forte" [class]="bloco.tipo === 'DESPESA' ? 'des' : 'rec'">{{
+            brl(totalDo(bloco.tipo))
+          }}</span>
+        </div>
         <ul class="linhas superficie cascata">
           @for (l of bloco.linhas; track l.categoriaId) {
             <li [class.grupo]="l.grupo" [class.sub]="l.sub">
@@ -72,6 +77,12 @@
           <label for="repetir">Repetir os valores alterados até dezembro</label>
         </div>
       }
+      <p class="sobra-prevista">
+        <span class="aux">Sobra prevista</span>
+        <strong class="num" [class.ok]="totais().sobra > 0" [class.des]="totais().sobra < 0">{{
+          brl(totais().sobra)
+        }}</strong>
+      </p>
       <div class="acoes">
         <span class="aux">{{
           alterados().length
