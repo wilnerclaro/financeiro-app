@@ -104,7 +104,7 @@ Estas decisões foram aprovadas pelo usuário (Wilner). São requisitos confirma
 
 ### Stack e biblioteca (14/11/2026)
 
-- Angular 22, PrimeNG 22, `@primeuix/themes` 3, preset Aura com primário esmeralda, modo escuro pela classe `app-dark` (claro é o padrão, com troca manual).
+- Angular 22, PrimeNG 22, `@primeuix/themes` 3, preset Aura com primário esmeralda, modo escuro pela classe `app-dark` (escuro é o padrão, com troca manual).
 - Licença PrimeUI Community, chave em `frontend/src/environments/`. Vence em 14/11/2027: renovar antes em https://primeui.dev/licenses/community.
 - No PrimeNG 22, `p-card`, `p-message`, `p-chip`, `p-table`, `p-treetable` e `p-selectbutton` usam `class` em vez de `styleClass`. `p-button` ainda aceita `styleClass`.
 - Ícones: **Lucide** (pacote `lucide`, sem wrapper Angular; o `lucide-angular` não aceita Angular 22), 16px, traço 1,75, renderizado por um componente de ícone do projeto. `primeicons` fica só onde o PrimeNG usa por dentro. Não misture os dois no conteúdo da tela.
@@ -114,6 +114,7 @@ Estas decisões foram aprovadas pelo usuário (Wilner). São requisitos confirma
 Substitui a direção "v3 em blocos" de 12/11/2026. Referência aprovada: o Início feito por esta versão do agente (`/mnt/project-files/ux-ui/novo-agente-inicio/`, Figma "App · PrimeNG 22", seção "Início · atual x novo agente", node 24-2).
 
 - **Ação principal neutra, verde só com significado (aprovado em 14/11/2026).** Botão primário (Lançar, Novo lançamento, Salvar, Confirmar) usa a cor do texto como fundo: claro no tema escuro, grafite no claro, com o fundo da página como cor do texto do botão. Links usam a cor do texto, sublinhados. O verde esmeralda fica para a marca (logo), o foco de campos e tudo que é resultado bom (sobra, "No ritmo", meta batida, Independenciômetro). Nunca use verde em botão, para não confundir ação com resultado. Botões secundários são contornados; destrutivos, vermelhos.
+- **Contraste de linhas (proposto em 30/11/2026).** Borda e divisória usam `--p-content-border-color` (cerca de 1,4:1 contra o cartão). Grade de gráfico, trilha de barra de progresso e do anel usam `--grade` (1,8:1 no claro, 2,1:1 no escuro). Linha de gráfico com 2,5 px e barra de progresso com 8 px. Lista longa de subcategorias mostra 8 por grupo, com "+ N outras" e busca sem acento.
 - Poucas superfícies: uma superfície por bloco, divisórias de 1px no lugar de cartões aninhados, sem sombra. Raio 12px em superfícies e 8px em controles.
 - Espaço: escala `4 / 8 / 12 / 16 / 24 / 32 / 48`.
 - Tipografia: **Inter** em tudo, números com `tabular-nums`. Título de página 24/32 600; título de seção 14/20 600; indicador financeiro 28/36 600 (20/28 abaixo de 600px); corpo 14/20 400; label 12/16 500; texto auxiliar 13/18.
@@ -125,7 +126,7 @@ Substitui a direção "v3 em blocos" de 12/11/2026. Referência aprovada: o Iní
 
 - **Receita sempre azul, despesa sempre vermelha** (pedido de 13/11/2026), em valor, ícone, filtro e total. Sobra/economia em verde. Cor nunca é o único sinal: valor leva sinal (+ / −) e texto para leitor de tela ("Receita", "Despesa").
 - **Escala do orçamento**, para barra, número e status: abaixo de 70% do previsto "No ritmo" (verde), de 70% a 89% "Atenção" (âmbar), de 90% a 100% "No limite" (laranja), acima de 100% "Acima do previsto" (vermelho). O status vai sempre em texto ao lado da barra.
-- **Sobra do mês**: verde quando guardou 30% ou mais da receita (meta C178), destaque de atenção abaixo disso; a meta aparece como linha tracejada com legenda.
+- **Sobra e saldo** (aprovado em 26/11/2026): valor de sobra ou saldo verde quando positivo e vermelho quando negativo; saldo de conta positivo fica neutro. Em gráfico, barra verde quando guardou 30% ou mais da receita (meta C178), verde claro quando sobrou abaixo da meta e vermelha, abaixo da linha zero, quando faltou; a meta aparece como linha tracejada com legenda. No formulário de lançamento, o valor fica vermelho em despesa, azul em receita e neutro em transferência.
 - **Independenciômetro** em tons de verde por faixa (0, 10, 20, 30, 50%+), com variação contra o mês anterior e próximo marco em reais. Enquanto a API não tiver receita ativa/passiva, mostre o lugar reservado com a explicação, nunca um número estimado.
 - Status de lançamento (`PENDENTE`, `PAGO`, `ATRASADO`, `CANCELADO`) têm cor própria e rótulo legível.
 

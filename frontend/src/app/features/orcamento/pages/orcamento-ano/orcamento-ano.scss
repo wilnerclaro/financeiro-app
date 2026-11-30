@@ -64,6 +64,31 @@
   border: 1px dashed var(--p-text-muted-color);
 }
 
+.grafico.largo {
+  grid-column: 1 / -1;
+}
+
+.amostra.meta {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.amostra.abaixo {
+  background: color-mix(in srgb, var(--ok) 45%, transparent);
+  border: 1.5px solid var(--ok);
+}
+
+.amostra.faltou {
+  background: var(--des);
+  border-color: var(--des);
+}
+
+.tracejado {
+  display: inline-block;
+  width: 16px;
+  border-top: 2px dashed var(--p-text-muted-color);
+}
+
 .rolagem {
   overflow-x: auto;
 }

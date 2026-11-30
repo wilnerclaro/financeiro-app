@@ -20,12 +20,12 @@ export const temaFinanceiro = definePreset(Aura, {
       borderRadius: '{border.radius.lg}',
     },
     content: {
-      background: 'light-dark(#ffffff, #141a18)',
-      borderColor: 'light-dark(#e6e8e3, #222b28)',
+      background: 'light-dark(#ffffff, #171f1c)',
+      borderColor: 'light-dark(#d5dad2, #2f3b37)',
     },
     text: {
       color: 'light-dark(#10231c, #eef3f1)',
-      mutedColor: 'light-dark(#5a6560, #93a39c)',
+      mutedColor: 'light-dark(#4f5a55, #a3b2ab)',
     },
   },
   components: {
@@ -47,6 +47,11 @@ export const temaFinanceiro = definePreset(Aura, {
             shadow: 'none',
           },
         },
+      },
+    },
+    progressbar: {
+      root: {
+        background: 'var(--grade)',
       },
     },
     card: {

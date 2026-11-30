@@ -197,7 +197,9 @@
               <div class="resumo">
                 <div>
                   <p class="aux">Sobra prevista · {{ nomeMes() }}</p>
-                  <strong class="num">{{ brl(sobra()) }}</strong>
+                  <strong class="num" [class.ok]="sobra() > 0" [class.des]="sobra() < 0">{{
+                    brl(sobra())
+                  }}</strong>
                 </div>
                 <p-button label="Revisar orçamento" [text]="true" (onClick)="irPara('ORCAMENTO')" />
               </div>
