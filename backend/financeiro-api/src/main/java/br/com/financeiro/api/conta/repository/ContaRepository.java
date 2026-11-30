@@ -88,6 +88,16 @@ public interface ContaRepository extends JpaRepository<Conta, UUID> {
 
   @Query(
       """
+            SELECT COALESCE(SUM(c.saldoAtual), 0)
+            FROM Conta c
+            WHERE c.usuario.id = :usuarioId
+              AND c.ativa = TRUE
+              AND c.tipo = br.com.financeiro.api.conta.enums.TipoConta.INVESTIMENTO
+            """)
+  BigDecimal somarSaldoInvestido(@Param("usuarioId") UUID usuarioId);
+
+  @Query(
+      """
             SELECT c.tipo AS tipo, COALESCE(SUM(c.saldoAtual), 0) AS total, COUNT(c) AS quantidade
             FROM Conta c
             WHERE c.usuario.id = :usuarioId

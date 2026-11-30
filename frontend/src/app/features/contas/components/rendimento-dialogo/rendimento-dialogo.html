@@ -1,0 +1,91 @@
+<p-dialog
+  [header]="'Atualizar saldo · ' + (conta()?.nome ?? '')"
+  [visible]="!!conta()"
+  (visibleChange)="$event ? null : fechar.emit()"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: 'min(460px, 92vw)' }"
+>
+  @if (conta(); as c) {
+    <form class="corpo" (ngSubmit)="lancar()" novalidate id="form-rendimento">
+      <p class="aux">
+        Digite o saldo que o banco mostra. A diferença entra como rendimento, uma receita passiva
+        que conta na sua independência financeira.
+      </p>
+      <div class="saldo-app">
+        <span class="aux">Saldo no app</span>
+        <span class="num medio">{{ brl(c.saldoAtual) }}</span>
+      </div>
+      <div class="campo">
+        <label for="rendimento-saldo" class="rotulo-campo">Saldo no banco</label>
+        <p-inputnumber
+          inputId="rendimento-saldo"
+          name="saldo"
+          mode="currency"
+          currency="BRL"
+          locale="pt-BR"
+          (onFocus)="selecionar($event)"
+          [ngModel]="saldoInformado()"
+          (ngModelChange)="saldoInformado.set($event)"
+          fluid
+        />
+      </div>
+      @if (rendimento(); as r) {
+        @if (r > 0) {
+          <p class="resultado" role="status">
+            Rendimento a lançar <span class="num forte rec">+ {{ brl(r) }}</span>
+          </p>
+        } @else {
+          <p class="resultado amb" role="status">
+            O saldo do banco é menor que o do app. Se você tirou dinheiro, registre uma
+            transferência.
+          </p>
+        }
+      } @else if (rendimento() === 0) {
+        <p class="resultado aux" role="status">O saldo é o mesmo. Não há rendimento para lançar.</p>
+      }
+      <div class="duas">
+        <div class="campo">
+          <label for="rendimento-categoria" class="rotulo-campo">Categoria</label>
+          <p-select
+            inputId="rendimento-categoria"
+            name="categoria"
+            [options]="opcoesDeCategoria()"
+            [ngModel]="categoriaId()"
+            (ngModelChange)="categoriaId.set($event)"
+            [loading]="categorias.isLoading()"
+            placeholder="Escolha"
+            emptyMessage="Cadastre uma categoria em Receitas passivas"
+            appendTo="body"
+            fluid
+          />
+        </div>
+        <div class="campo">
+          <label for="rendimento-data" class="rotulo-campo">Data</label>
+          <p-datepicker
+            inputId="rendimento-data"
+            name="data"
+            [ngModel]="data()"
+            (ngModelChange)="data.set($event ?? data())"
+            [maxDate]="hoje"
+            [showOnFocus]="false"
+            [showIcon]="true"
+            iconDisplay="input"
+            dateFormat="dd/mm/yy"
+            appendTo="body"
+            fluid
+          />
+        </div>
+      </div>
+    </form>
+  }
+  <ng-template #footer>
+    <p-button label="Voltar" severity="secondary" [outlined]="true" (onClick)="fechar.emit()" />
+    <p-button
+      label="Lançar rendimento"
+      [disabled]="!podeLancar()"
+      [loading]="salvando()"
+      (onClick)="lancar()"
+    />
+  </ng-template>
+</p-dialog>

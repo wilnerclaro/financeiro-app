@@ -67,7 +67,8 @@ class InicioIntegracaoTest extends IntegracaoTest {
         .andExpect(jsonPath("$.independenciometro.variacao").value(0.3333))
         .andExpect(jsonPath("$.independenciometro.faixa").value(0.30))
         .andExpect(jsonPath("$.independenciometro.proximoMarco").value(0.50))
-        .andExpect(jsonPath("$.independenciometro.faltaParaProximoMarco").value(500.00));
+        .andExpect(jsonPath("$.independenciometro.faltaParaProximoMarco").value(500.00))
+        .andExpect(jsonPath("$.independenciometro.totalInvestido").value(0.0));
   }
 
   @Test

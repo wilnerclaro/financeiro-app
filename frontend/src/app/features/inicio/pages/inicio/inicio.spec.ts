@@ -213,7 +213,12 @@ describe('Inicio', () => {
         evolucaoDespesas: 0,
       },
       orcamento: { ...dados.orcamento, despesasPrevistas: 0, gruposMaisUsados: [] },
-      independenciometro: { ...dados.independenciometro, proximoMarco: null, variacao: 0 },
+      independenciometro: {
+        ...dados.independenciometro,
+        proximoMarco: null,
+        variacao: 0,
+        totalInvestido: 0,
+      },
       paraPagar: { total: 0, quantidade: 0, itens: [] },
       categoriasAcimaDoPrevisto: [],
       evolucao: [{ ...dados.evolucao[1] }],
@@ -224,12 +229,22 @@ describe('Inicio', () => {
     expect(texto()).toContain('R$ 50,00 a mais que outubro');
     expect(texto()).toContain('Tudo em dia');
     expect(texto()).toContain('já cobre todas as despesas');
+    expect(texto()).not.toContain('Total investido');
     expect(texto()).toContain('Definir previsto');
     expect(el().querySelector('.grafico')?.getAttribute('aria-label')).toContain(
       'Todos os meses atingiram',
     );
     expect(el().querySelector('.kpi .valor')!.className).toContain('des');
     expect(el().querySelector('.zero')).toBeNull();
+  });
+
+  it('mostra o total investido e leva para atualizar o saldo nas contas', async () => {
+    await responder(inicio());
+    expect(texto()).toContain('Total investido');
+    expect(el().querySelector('.investido .num')!.textContent).toContain('15.984,38');
+    expect(texto()).toContain('O que conta no índice é o rendimento.');
+    const link = el().querySelector('.investido + p a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/contas');
   });
 
   it('mostra quanto passou do previsto', async () => {

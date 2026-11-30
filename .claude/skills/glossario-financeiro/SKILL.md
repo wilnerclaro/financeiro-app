@@ -139,6 +139,22 @@ se ≥ 1); "falta" = `despesa × marco − passiva`, mínimo 0, em reais por mê
 Valores de teste: passiva 1000, despesa 3000 → índice 0,3333, faixa 0,30,
 próximo marco 0,50, falta 500,00.
 
+**Contas de investimento (pedido do Wilner em 30/11/2026).** O índice continua
+sendo fluxo do mês: saldo de conta nunca entra nele, só o rendimento lançado
+como receita passiva. Para o rendimento de caixinha, cofrinho ou CDB não
+depender de lançamento à mão, a conta do tipo `INVESTIMENTO` tem "Atualizar
+saldo" (`POST /api/lancamentos-financeiros/rendimentos`): o usuário informa o
+saldo que o banco mostra e o app lança `saldo informado − saldo atual` como
+receita paga, na data informada, numa categoria de fonte `PASSIVA` (a tela
+sugere "Rendimento caixinha"). Saldo igual ou menor não lança nada: na caixinha,
+saldo menor quase sempre é saque, que é transferência. O card de Independência
+mostra também o total investido (soma dos saldos das contas `INVESTIMENTO`
+ativas), só como informação. Regra do app, não da planilha.
+
+Valores de teste: saldo atual 15000,00, informado 15120,55 → receita passiva
+de 120,55 e saldo 15120,55; com despesa de 500 no mês e rendimento de 100, o
+índice é 0,20.
+
 ### Economizado
 
 ```

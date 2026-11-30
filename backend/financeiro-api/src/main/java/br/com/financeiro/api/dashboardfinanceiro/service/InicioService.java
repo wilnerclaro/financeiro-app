@@ -82,7 +82,8 @@ public class InicioService {
         meta(PercentualDeGuardar.CINQUENTA_POR_CENTO, atual.entrou(), atual.sobrou()),
         comparativo(atual, anterior),
         orcamentoDoMes(orcamento, atual.saiu()),
-        independenciometro(atual, anterior),
+        independenciometro(
+            atual, anterior, Dinheiro.arredondar(contaService.somarSaldoInvestido(usuarioId))),
         evolucao.subList(1, evolucao.size()),
         paraPagar(usuarioId, competencia),
         categoriasNoLimite(orcamento),
@@ -164,7 +165,7 @@ public class InicioService {
   }
 
   private static Independenciometro independenciometro(
-      MesDaEvolucao atual, MesDaEvolucao anterior) {
+      MesDaEvolucao atual, MesDaEvolucao anterior, BigDecimal totalInvestido) {
     BigDecimal indice = atual.independenciometro();
     BigDecimal proximoMarco =
         MarcoDoIndependenciometro.proximo(indice)
@@ -185,7 +186,8 @@ public class InicioService {
         indice.subtract(anterior.independenciometro()),
         MarcoDoIndependenciometro.faixa(indice),
         proximoMarco,
-        falta);
+        falta,
+        totalInvestido);
   }
 
   private ParaPagar paraPagar(UUID usuarioId, YearMonth competencia) {

@@ -67,7 +67,12 @@ public record InicioResponse(
       @Schema(description = "Próximo marco (0.10, 0.20, 0.30, 0.50 ou 1.00); nulo acima de 1.")
           BigDecimal proximoMarco,
       @Schema(description = "Receita passiva que falta por mês para chegar ao próximo marco.")
-          BigDecimal faltaParaProximoMarco) {}
+          BigDecimal faltaParaProximoMarco,
+      @Schema(
+              description =
+                  "Saldo somado das contas de investimento ativas. Informativo: só o rendimento "
+                      + "lançado como receita passiva entra no índice.")
+          BigDecimal totalInvestido) {}
 
   public record MesDaEvolucao(
       Integer ano,

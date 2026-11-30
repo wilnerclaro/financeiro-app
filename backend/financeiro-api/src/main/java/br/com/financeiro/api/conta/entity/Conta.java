@@ -93,6 +93,10 @@ public class Conta {
     return TipoConta.CARTAO_CREDITO.equals(tipo);
   }
 
+  public boolean ehInvestimento() {
+    return TipoConta.INVESTIMENTO.equals(tipo);
+  }
+
   public LocalDate vencimentoDaFatura(LocalDate dataCompra) {
     YearMonth mesDaCompra = YearMonth.from(dataCompra);
     YearMonth mesDoFechamento =

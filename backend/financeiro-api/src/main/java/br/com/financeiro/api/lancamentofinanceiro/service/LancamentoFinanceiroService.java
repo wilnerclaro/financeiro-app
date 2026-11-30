@@ -8,6 +8,7 @@ import static br.com.financeiro.api.lancamentofinanceiro.repository.LancamentoFi
 import static br.com.financeiro.api.lancamentofinanceiro.repository.LancamentoFinanceiroSpecifications.doUsuario;
 
 import br.com.financeiro.api.categoria.entity.Categoria;
+import br.com.financeiro.api.categoria.enums.FonteReceita;
 import br.com.financeiro.api.categoria.service.CategoriaService;
 import br.com.financeiro.api.common.exception.BusinessException;
 import br.com.financeiro.api.common.exception.ResourceNotFoundException;
@@ -21,6 +22,7 @@ import br.com.financeiro.api.lancamentofinanceiro.dto.CriarLancamentoFinanceiroR
 import br.com.financeiro.api.lancamentofinanceiro.dto.FaturaCartaoResponse;
 import br.com.financeiro.api.lancamentofinanceiro.dto.LancamentoFinanceiroResponse;
 import br.com.financeiro.api.lancamentofinanceiro.dto.LancamentoRapidoResponse;
+import br.com.financeiro.api.lancamentofinanceiro.dto.LancarRendimentoRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.PagarFaturaRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.PagarLancamentoFinanceiroRequest;
 import br.com.financeiro.api.lancamentofinanceiro.entity.LancamentoFinanceiro;
@@ -71,6 +73,39 @@ public class LancamentoFinanceiroService {
     lancamentoFinanceiro.setUsuario(usuario);
     preencher(lancamentoFinanceiro, DadosDoLancamento.de(request), usuarioId);
 
+    movimentarSaldoSePago(lancamentoFinanceiro);
+
+    return paraResponse(lancamentoFinanceiroRepository.saveAndFlush(lancamentoFinanceiro));
+  }
+
+  @Transactional
+  public LancamentoFinanceiroResponse lancarRendimento(
+      UUID usuarioId, LancarRendimentoRequest request) {
+    Usuario usuario = usuarioService.buscar(usuarioId);
+    Conta conta = contaService.buscarContaAtiva(request.contaId(), usuarioId);
+    validarContaDeInvestimento(conta);
+    validarCategoriaDeReceitaPassiva(
+        categoriaService.buscarCategoriaAtiva(request.categoriaId(), usuarioId));
+
+    contaService.travar(conta);
+    BigDecimal rendimento = request.saldoInformado().subtract(conta.getSaldoAtual());
+    validarRendimento(rendimento);
+
+    LancamentoFinanceiro lancamentoFinanceiro = new LancamentoFinanceiro();
+    lancamentoFinanceiro.setUsuario(usuario);
+    preencher(
+        lancamentoFinanceiro,
+        new DadosDoLancamento(
+            conta.getId(),
+            request.categoriaId(),
+            "Rendimento " + conta.getNome(),
+            TipoLancamentoFinanceiro.RECEITA,
+            rendimento,
+            request.data(),
+            request.data(),
+            request.data(),
+            null),
+        usuarioId);
     movimentarSaldoSePago(lancamentoFinanceiro);
 
     return paraResponse(lancamentoFinanceiroRepository.saveAndFlush(lancamentoFinanceiro));
@@ -371,6 +406,30 @@ public class LancamentoFinanceiroService {
     if (!tipoLancamento.aceitaCategoria(categoria.getTipo())) {
       throw new BusinessException(
           "A categoria informada não é compatível com o tipo do lançamento.");
+    }
+  }
+
+  private static void validarContaDeInvestimento(Conta conta) {
+    if (!conta.ehInvestimento()) {
+      throw new BusinessException("Só é possível lançar rendimento em conta de investimento.");
+    }
+  }
+
+  private static void validarCategoriaDeReceitaPassiva(Categoria categoria) {
+    if (!FonteReceita.PASSIVA.equals(categoria.getFonteReceita())) {
+      throw new BusinessException("Escolha uma categoria de receita passiva para o rendimento.");
+    }
+  }
+
+  private static void validarRendimento(BigDecimal rendimento) {
+    if (rendimento.signum() == 0) {
+      throw new BusinessException(
+          "O saldo informado é igual ao saldo atual. Não há rendimento para lançar.");
+    }
+    if (rendimento.signum() < 0) {
+      throw new BusinessException(
+          "O saldo informado é menor que o saldo atual. Se você tirou dinheiro da conta, "
+              + "registre uma transferência.");
     }
   }
 

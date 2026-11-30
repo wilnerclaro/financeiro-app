@@ -194,6 +194,7 @@ export function inicio(dados: Partial<Inicio> = {}): Inicio {
       faixa: 0.2,
       proximoMarco: 0.3,
       faltaParaProximoMarco: 440,
+      totalInvestido: 15984.38,
     },
     evolucao: [
       {

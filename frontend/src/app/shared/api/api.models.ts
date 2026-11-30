@@ -62,6 +62,13 @@ export interface Fatura {
   lancamentos: Lancamento[];
 }
 
+export interface LancarRendimentoRequest {
+  contaId: string;
+  categoriaId: string;
+  saldoInformado: number;
+  data: string;
+}
+
 export interface PagarFaturaRequest {
   contaId: string;
   ano: number;
@@ -306,6 +313,7 @@ export interface Inicio {
     faixa: number;
     proximoMarco: number | null;
     faltaParaProximoMarco: number;
+    totalInvestido: number;
   };
   evolucao: MesDaEvolucao[];
   paraPagar: { total: number; quantidade: number; itens: Lancamento[] };

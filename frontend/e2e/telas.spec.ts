@@ -98,6 +98,27 @@ test('paga a fatura do cartão pela tela de contas', async ({ page }) => {
   ]);
 });
 
+test('atualiza o saldo da caixinha e lança o rendimento', async ({ page }) => {
+  const api = await simularApiDoApp(page);
+  await entrar(page);
+  await expect(page.getByText('Total investido')).toBeVisible();
+  await page.getByRole('link', { name: 'Atualizar saldo dos investimentos' }).click();
+  await expect(page).toHaveURL(/\/contas$/);
+  await page.getByRole('button', { name: 'Atualizar saldo' }).click();
+
+  const dialogo = page.getByRole('dialog');
+  await dialogo.getByLabel('Saldo no banco').click();
+  await page.keyboard.type('16104,93');
+  await expect(dialogo.getByRole('status')).toContainText('+ R$ 120,55');
+  await expect(dialogo).toContainText('Rendimento caixinha');
+  await dialogo.getByRole('button', { name: 'Lançar rendimento' }).click();
+
+  await expect(page.getByText('Rendimento lançado')).toBeVisible();
+  expect(api.rendimentosLancados).toEqual([
+    { contaId: 'c4', categoriaId: 'rendimento', saldoInformado: 16104.93, data: '2026-11-15' },
+  ]);
+});
+
 for (const [rota, titulo] of [
   ['/', 'Resumo de novembro'],
   ['/lancar', 'Novo lançamento'],

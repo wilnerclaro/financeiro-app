@@ -29,7 +29,8 @@ vencimento), `lancamentofinanceiro` (ATRASADO calculado na leitura, fatura do
 cartão), `transferencia`, `orcamento` (Previsto x Realizado, resumo anual e avisos de
 limite a partir de 90% do previsto),
 `meta` (metas e sonhos) e `dashboardfinanceiro` (resumo mensal e tela Início
-com o Independenciômetro).
+com o Independenciômetro e o total investido). Conta de investimento lança o
+rendimento pelo saldo do banco (`/api/lancamentos-financeiros/rendimentos`).
 
 No front: Entrar e Criar conta (com Google), casca do app, tema e as telas do
 protótipo (`docs/frontend/prototipo-primeng22.md`) ligadas à API: Início,
