@@ -6,6 +6,7 @@ import {
   FiltroLancamentos,
   Lancamento,
   LancamentoRequest,
+  LancarRendimentoRequest,
   PagarFaturaRequest,
   Pagina,
 } from './api.models';
@@ -37,6 +38,10 @@ export class LancamentosApi {
 
   pagar(id: string, dataPagamento: string): Observable<Lancamento> {
     return this.http.patch<Lancamento>(`${BASE}/${id}/pagar`, { dataPagamento });
+  }
+
+  lancarRendimento(request: LancarRendimentoRequest): Observable<Lancamento> {
+    return this.http.post<Lancamento>(`${BASE}/rendimentos`, request);
   }
 
   cancelar(id: string): Observable<void> {

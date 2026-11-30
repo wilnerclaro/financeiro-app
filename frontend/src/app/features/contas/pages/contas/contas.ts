@@ -19,6 +19,7 @@ import { Avisos } from '../../../../shared/util/avisos';
 import { brl, variacao } from '../../../../shared/util/formatacao';
 import { ContaDialogo, ModoDoDialogo } from '../../components/conta-dialogo/conta-dialogo';
 import { FaturaDialogo } from '../../components/fatura-dialogo/fatura-dialogo';
+import { RendimentoDialogo } from '../../components/rendimento-dialogo/rendimento-dialogo';
 import { rotuloDoTipo } from '../../tipos-de-conta';
 import { valorDe } from '../../../../shared/util/recurso';
 
@@ -36,6 +37,7 @@ import { valorDe } from '../../../../shared/util/recurso';
     Icone,
     ContaDialogo,
     FaturaDialogo,
+    RendimentoDialogo,
   ],
   providers: [ConfirmationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +60,7 @@ export class Contas {
   protected readonly modo = signal<ModoDoDialogo | null>(null);
   protected readonly emEdicao = signal<Conta | null>(null);
   protected readonly cartaoDaFatura = signal<Conta | null>(null);
+  protected readonly investimentoEmAtualizacao = signal<Conta | null>(null);
 
   protected readonly dados = rxResource({
     params: () => this.importacao.concluidas(),
@@ -82,6 +85,14 @@ export class Contas {
           ...(conta.tipo === 'CONTA_CORRENTE' || conta.tipo === 'POUPANCA'
             ? [{ label: 'Importar extrato', command: () => this.importacao.abrir(conta.id) }]
             : []),
+          ...(conta.tipo === 'INVESTIMENTO'
+            ? [
+                {
+                  label: 'Atualizar saldo',
+                  command: () => this.investimentoEmAtualizacao.set(conta),
+                },
+              ]
+            : []),
           { label: 'Editar', command: () => this.abrirDialogo('editar', conta) },
           { label: 'Corrigir saldo inicial', command: () => this.abrirDialogo('saldo', conta) },
           { label: 'Inativar', command: () => this.confirmarInativacao(conta) },
@@ -103,6 +114,11 @@ export class Contas {
 
   protected aoSalvar(): void {
     this.fecharDialogo();
+    this.dados.reload();
+  }
+
+  protected aoLancarRendimento(): void {
+    this.investimentoEmAtualizacao.set(null);
     this.dados.reload();
   }
 

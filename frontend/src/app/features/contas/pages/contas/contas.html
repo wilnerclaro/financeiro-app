@@ -121,6 +121,18 @@
               />
             </div>
           }
+          @if (c.tipo === 'INVESTIMENTO' && c.ativa) {
+            <div class="linha">
+              <span class="aux">Rendeu? Atualize pelo saldo do banco.</span>
+              <p-button
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                label="Atualizar saldo"
+                (onClick)="investimentoEmAtualizacao.set(c)"
+              />
+            </div>
+          }
         </li>
       }
     </ul>
@@ -140,4 +152,9 @@
   [contas]="todas()"
   (fechar)="cartaoDaFatura.set(null)"
   (paga)="dados.reload()"
+/>
+<app-rendimento-dialogo
+  [conta]="investimentoEmAtualizacao()"
+  (fechar)="investimentoEmAtualizacao.set(null)"
+  (lancado)="aoLancarRendimento()"
 />

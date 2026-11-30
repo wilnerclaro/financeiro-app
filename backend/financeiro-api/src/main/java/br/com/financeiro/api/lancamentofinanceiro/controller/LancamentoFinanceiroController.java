@@ -5,6 +5,7 @@ import br.com.financeiro.api.lancamentofinanceiro.dto.AtualizarLancamentoFinance
 import br.com.financeiro.api.lancamentofinanceiro.dto.CriarLancamentoFinanceiroRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.FaturaCartaoResponse;
 import br.com.financeiro.api.lancamentofinanceiro.dto.LancamentoFinanceiroResponse;
+import br.com.financeiro.api.lancamentofinanceiro.dto.LancarRendimentoRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.PagarFaturaRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.PagarLancamentoFinanceiroRequest;
 import br.com.financeiro.api.lancamentofinanceiro.enums.StatusLancamentoFinanceiro;
@@ -44,6 +45,16 @@ public class LancamentoFinanceiroController implements LancamentoFinanceiroApiDo
   public ResponseEntity<LancamentoFinanceiroResponse> criar(
       @UsuarioLogado UUID usuarioId, @Valid @RequestBody CriarLancamentoFinanceiroRequest request) {
     LancamentoFinanceiroResponse response = lancamentoFinanceiroService.criar(usuarioId, request);
+    URI location = URI.create("/api/lancamentos-financeiros/" + response.id());
+
+    return ResponseEntity.created(location).body(response);
+  }
+
+  @PostMapping("/rendimentos")
+  public ResponseEntity<LancamentoFinanceiroResponse> lancarRendimento(
+      @UsuarioLogado UUID usuarioId, @Valid @RequestBody LancarRendimentoRequest request) {
+    LancamentoFinanceiroResponse response =
+        lancamentoFinanceiroService.lancarRendimento(usuarioId, request);
     URI location = URI.create("/api/lancamentos-financeiros/" + response.id());
 
     return ResponseEntity.created(location).body(response);

@@ -36,6 +36,17 @@ export const CONTAS = [
     diaFechamento: 5,
     diaVencimento: 12,
   },
+  {
+    id: 'c4',
+    nome: 'Caixinha Itaú',
+    tipo: 'INVESTIMENTO',
+    saldoInicial: 14084.38,
+    saldoAtual: 15984.38,
+    variacaoDesdeSaldoInicial: 1900,
+    ativa: true,
+    diaFechamento: null,
+    diaVencimento: null,
+  },
 ];
 
 const CATEGORIAS = [
@@ -82,6 +93,24 @@ const CATEGORIAS = [
     nome: 'Salários',
     tipo: 'RECEITA',
     fonteReceita: 'ATIVA',
+    ativa: true,
+  },
+  {
+    id: 'g3',
+    categoriaPaiId: null,
+    nomeCategoriaPai: null,
+    nome: 'Receitas passivas',
+    tipo: 'RECEITA',
+    fonteReceita: 'PASSIVA',
+    ativa: true,
+  },
+  {
+    id: 'rendimento',
+    categoriaPaiId: 'g3',
+    nomeCategoriaPai: 'Receitas passivas',
+    nome: 'Rendimento caixinha',
+    tipo: 'RECEITA',
+    fonteReceita: 'PASSIVA',
     ativa: true,
   },
 ];
@@ -175,6 +204,7 @@ function inicio() {
       faixa: 0,
       proximoMarco: 0.1,
       faltaParaProximoMarco: 34,
+      totalInvestido: 15984.38,
     },
     evolucao: [10, 11].map((mes) => ({
       ano: 2026,
@@ -289,10 +319,15 @@ const RESUMO_DO_ANO = {
 export interface ApiDoApp {
   lancamentosCriados: unknown[];
   faturasPagas: unknown[];
+  rendimentosLancados: unknown[];
 }
 
 export async function simularApiDoApp(page: Page): Promise<ApiDoApp> {
-  const registro: ApiDoApp = { lancamentosCriados: [], faturasPagas: [] };
+  const registro: ApiDoApp = {
+    lancamentosCriados: [],
+    faturasPagas: [],
+    rendimentosLancados: [],
+  };
   let compraPaga = false;
   await simularApiDeAutenticacao(page);
   await page.clock.setFixedTime(new Date('2026-11-15T10:00:00-03:00'));
@@ -335,6 +370,24 @@ export async function simularApiDoApp(page: Page): Promise<ApiDoApp> {
   await page.route('**/api/lancamentos-financeiros/faturas?**', (r) =>
     json(r, faturaAtual(compraPaga)),
   );
+  await page.route('**/api/lancamentos-financeiros/rendimentos', async (r) => {
+    const corpo = r.request().postDataJSON();
+    registro.rendimentosLancados.push(corpo);
+    await json(
+      r,
+      lancamento({
+        id: 'rendimento',
+        contaId: corpo.contaId,
+        nomeConta: 'Caixinha Itaú',
+        categoriaId: corpo.categoriaId,
+        nomeCategoria: 'Rendimento caixinha',
+        descricao: 'Rendimento Caixinha Itaú',
+        tipo: 'RECEITA',
+        valor: Math.round((corpo.saldoInformado - 15984.38) * 100) / 100,
+      }),
+      201,
+    );
+  });
   await page.route('**/api/lancamentos-financeiros?**', (r) => json(r, pagina(LANCAMENTOS)));
   await page.route('**/api/lancamentos-financeiros', async (r) => {
     const corpo = r.request().postDataJSON();
