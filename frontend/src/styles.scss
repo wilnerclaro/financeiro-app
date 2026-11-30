@@ -6,7 +6,8 @@
   --lar: #d9620b;
   --amb-texto: #8a6100;
   --lar-texto: #a84b0a;
-  --fundo: #f4f5f1;
+  --fundo: #eceee8;
+  --grade: #bcc4bb;
   --acao: #10231c;
   --acao-texto: #f4f5f1;
 
@@ -29,7 +30,8 @@
   --lar: #ff9248;
   --amb-texto: #f5c84b;
   --lar-texto: #ff9248;
-  --fundo: #0b0f0e;
+  --fundo: #0a0d0c;
+  --grade: #45534d;
   --acao: #eef3f1;
   --acao-texto: #0b0f0e;
 }
@@ -337,7 +339,7 @@ button:focus-visible {
 }
 
 .p-progressbar.barra {
-  height: 6px;
+  height: 8px;
   border-radius: 99px;
 }
 

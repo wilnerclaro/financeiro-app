@@ -189,7 +189,7 @@ export class OrcamentoAno {
           ),
           borderColor: cores.texto,
           borderDash: [6, 5],
-          borderWidth: 2,
+          borderWidth: 2.5,
           pointRadius: 0,
           pointHoverRadius: 3,
           fill: false,
@@ -368,8 +368,8 @@ export class OrcamentoAno {
       rec: this.corDoToken('--rec', '#7cb4ff'),
       des: this.corDoToken('--des', '#ff6b6b'),
       ok: this.corDoToken('--ok', '#5fd3a6'),
-      texto: this.corDoToken('--p-text-muted-color', '#93a39c'),
-      grade: this.corDoToken('--p-content-border-color', '#222b28'),
+      texto: this.corDoToken('--p-text-muted-color', '#a3b2ab'),
+      grade: this.corDoToken('--grade', '#45534d'),
     };
   }
 
@@ -407,8 +407,8 @@ export class OrcamentoAno {
             pointBackgroundColor: cor,
             fill: true,
             tension: 0.3,
-            borderWidth: 2,
-            pointRadius: 3,
+            borderWidth: 2.5,
+            pointRadius: 3.5,
             pointHoverRadius: 5,
           },
           {
@@ -419,7 +419,7 @@ export class OrcamentoAno {
             borderDash: [6, 5],
             fill: false,
             tension: 0.3,
-            borderWidth: 2,
+            borderWidth: 2.5,
             pointRadius: 0,
             pointHoverRadius: 4,
           },

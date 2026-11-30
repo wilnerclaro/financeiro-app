@@ -11,6 +11,7 @@ import { TipoCategoria } from '../../../../shared/api/api.models';
 import { Icone } from '../../../../shared/components/icone/icone';
 import { brl } from '../../../../shared/util/formatacao';
 import { LinhaInicial } from '../../pages/configuracao-inicial/orcamento-inicial';
+import { normalizarBusca } from '../../../../shared/util/texto';
 
 export interface BlocoDoPrevisto {
   titulo: string;
@@ -28,13 +29,6 @@ interface GrupoDoPrevisto {
   filhos: LinhaInicial[];
 }
 
-const normalizar = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-
 function agrupar(linhas: LinhaInicial[]): GrupoDoPrevisto[] {
   const grupos: GrupoDoPrevisto[] = [];
   for (const linha of linhas) {
@@ -51,7 +45,7 @@ function filtrar(grupos: GrupoDoPrevisto[], termo: string): GrupoDoPrevisto[] {
   if (!termo) {
     return grupos;
   }
-  const encontra = (linha: LinhaInicial) => normalizar(linha.nome).includes(termo);
+  const encontra = (linha: LinhaInicial) => normalizarBusca(linha.nome).includes(termo);
   return grupos
     .map((grupo) =>
       encontra(grupo.raiz) ? grupo : { ...grupo, filhos: grupo.filhos.filter(encontra) },
@@ -90,7 +84,7 @@ export class PrevistoPorGrupo {
   protected readonly opcoesDeTipo = computed(() =>
     this.blocos().map((b) => ({ label: b.titulo, value: b.tipo })),
   );
-  private readonly termo = computed(() => normalizar(this.busca()));
+  private readonly termo = computed(() => normalizarBusca(this.busca()));
   protected readonly buscando = computed(() => !!this.termo());
   protected readonly bloco = computed(() => this.blocos().find((b) => b.tipo === this.tipo()));
   protected readonly grupos = computed(() =>
@@ -108,7 +102,7 @@ export class PrevistoPorGrupo {
     }
     const outro = this.blocos().find((b) => b.tipo !== this.tipo());
     const quantidade =
-      outro?.linhas.filter((l) => normalizar(l.nome).includes(this.termo())).length ?? 0;
+      outro?.linhas.filter((l) => normalizarBusca(l.nome).includes(this.termo())).length ?? 0;
     return outro && quantidade ? { titulo: outro.titulo, tipo: outro.tipo, quantidade } : null;
   });
 
