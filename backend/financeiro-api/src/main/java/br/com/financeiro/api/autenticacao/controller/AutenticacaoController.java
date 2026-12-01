@@ -4,11 +4,14 @@ import br.com.financeiro.api.autenticacao.docs.AutenticacaoApiDoc;
 import br.com.financeiro.api.autenticacao.dto.CadastroRequest;
 import br.com.financeiro.api.autenticacao.dto.ConfiguracaoAutenticacaoResponse;
 import br.com.financeiro.api.autenticacao.dto.EntrarComGoogleRequest;
+import br.com.financeiro.api.autenticacao.dto.EsqueciSenhaRequest;
 import br.com.financeiro.api.autenticacao.dto.LoginRequest;
+import br.com.financeiro.api.autenticacao.dto.RedefinirSenhaRequest;
 import br.com.financeiro.api.autenticacao.dto.RefreshTokenRequest;
 import br.com.financeiro.api.autenticacao.dto.TokenResponse;
 import br.com.financeiro.api.autenticacao.dto.UsuarioResponse;
 import br.com.financeiro.api.autenticacao.service.AutenticacaoService;
+import br.com.financeiro.api.autenticacao.service.RedefinicaoDeSenhaService;
 import br.com.financeiro.api.security.UsuarioLogado;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -28,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AutenticacaoController implements AutenticacaoApiDoc {
 
   private final AutenticacaoService autenticacaoService;
+  private final RedefinicaoDeSenhaService redefinicaoDeSenhaService;
 
   @PostMapping("/cadastro")
   public ResponseEntity<TokenResponse> cadastrar(
@@ -58,6 +62,20 @@ public class AutenticacaoController implements AutenticacaoApiDoc {
   public ResponseEntity<TokenResponse> renovar(
       @Valid @RequestBody RefreshTokenRequest request, HttpServletRequest requisicao) {
     return ResponseEntity.ok(autenticacaoService.renovar(request, requisicao.getRemoteAddr()));
+  }
+
+  @PostMapping("/esqueci-senha")
+  public ResponseEntity<Void> esqueciSenha(
+      @Valid @RequestBody EsqueciSenhaRequest request, HttpServletRequest requisicao) {
+    redefinicaoDeSenhaService.solicitar(request, requisicao.getRemoteAddr());
+    return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/redefinir-senha")
+  public ResponseEntity<Void> redefinirSenha(
+      @Valid @RequestBody RedefinirSenhaRequest request, HttpServletRequest requisicao) {
+    redefinicaoDeSenhaService.redefinir(request, requisicao.getRemoteAddr());
+    return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/eu")

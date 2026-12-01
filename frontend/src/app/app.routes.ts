@@ -20,6 +20,23 @@ export const routes: Routes = [
     title: 'Criar conta · financeiro',
   },
   {
+    path: 'esqueci-senha',
+    canActivate: [visitanteGuard],
+    loadComponent: () =>
+      import('./features/autenticacao/pages/esqueci-senha/esqueci-senha').then(
+        (m) => m.EsqueciSenha,
+      ),
+    title: 'Esqueci minha senha · financeiro',
+  },
+  {
+    path: 'redefinir-senha',
+    loadComponent: () =>
+      import('./features/autenticacao/pages/redefinir-senha/redefinir-senha').then(
+        (m) => m.RedefinirSenha,
+      ),
+    title: 'Criar nova senha · financeiro',
+  },
+  {
     path: '',
     canActivate: [autenticadoGuard],
     loadComponent: () => import('./layout/casca').then((m) => m.Casca),

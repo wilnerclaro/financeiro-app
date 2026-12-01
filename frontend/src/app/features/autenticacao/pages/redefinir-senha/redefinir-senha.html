@@ -1,0 +1,112 @@
+<div class="tela">
+  <main class="lado-form">
+    <div class="barra-topo">
+      <a routerLink="/login" class="marca">
+        <span class="logo"
+          ><app-icone [icone]="icones.ChartLine" [tamanho]="18" [traco]="2"
+        /></span>
+        financeiro
+      </a>
+      <p-button
+        [text]="true"
+        severity="secondary"
+        size="small"
+        [ariaLabel]="tema.escuro() ? 'Usar tema claro' : 'Usar tema escuro'"
+        (onClick)="tema.alternar()"
+      >
+        <app-icone [icone]="tema.escuro() ? icones.Sun : icones.Moon" />
+      </p-button>
+    </div>
+
+    <section class="form-caixa" aria-labelledby="titulo-redefinir">
+      @if (token) {
+        <header>
+          <h1 id="titulo-redefinir">Crie uma nova senha</h1>
+          <p class="aux">Depois disso, é só entrar com ela.</p>
+        </header>
+
+        <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+          @if (erro(); as erro) {
+            <p-message severity="error" role="alert">
+              <span class="mensagem-erro">
+                <app-icone [icone]="icones.CircleAlert" />
+                <span>
+                  {{ erro.texto }}
+                  @if (erro.tipo === 'link') {
+                    <a routerLink="/esqueci-senha" class="link">Pedir um novo link</a>
+                  }
+                </span>
+              </span>
+            </p-message>
+          }
+
+          <div class="campo">
+            <label for="senha">Nova senha</label>
+            <p-password
+              inputId="senha"
+              formControlName="senha"
+              autocomplete="new-password"
+              [feedback]="false"
+              [toggleMask]="true"
+              [invalid]="!!mensagemDaSenha()"
+              fluid
+            />
+            @if (mensagemDaSenha(); as mensagem) {
+              <p-message severity="error" size="small" variant="simple">{{ mensagem }}</p-message>
+            }
+            <ul class="regras" aria-live="polite" aria-label="Regras da senha">
+              @for (regra of regras(); track regra.texto) {
+                <li [class.ok]="regra.ok">
+                  <app-icone
+                    [icone]="regra.ok ? icones.Check : icones.Circle"
+                    [tamanho]="14"
+                    [traco]="2"
+                  />
+                  <span>{{ regra.texto }}</span>
+                  <span class="so-leitor">{{ regra.ok ? '(atendida)' : '(pendente)' }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <p-button
+            type="submit"
+            styleClass="acao-principal"
+            [fluid]="true"
+            [loading]="enviando()"
+            [disabled]="enviando()"
+          >
+            @if (enviando()) {
+              <span>Salvando…</span>
+            } @else {
+              <span>Salvar nova senha</span>
+              <app-icone [icone]="icones.ArrowRight" />
+            }
+          </p-button>
+        </form>
+      } @else {
+        <header>
+          <h1 id="titulo-redefinir">Link incompleto</h1>
+          <p class="aux">
+            Abra de novo o link que enviamos por e-mail. Se ele já venceu, peça um novo.
+          </p>
+        </header>
+        <p class="trocar">
+          <a routerLink="/esqueci-senha" class="link">Pedir um novo link</a>
+        </p>
+      }
+
+      <p class="trocar">
+        Lembrou a senha?
+        <a routerLink="/login" class="link">Entrar</a>
+      </p>
+    </section>
+
+    <p class="rodape aux">
+      <app-icone [icone]="icones.ShieldCheck" [tamanho]="14" />
+      Seus dados ficam só com você e sua família. Nada é vendido ou compartilhado.
+    </p>
+  </main>
+
+  <app-painel-acesso class="lado-visual" />
+</div>

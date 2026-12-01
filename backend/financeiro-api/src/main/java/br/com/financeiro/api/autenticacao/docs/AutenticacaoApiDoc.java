@@ -3,7 +3,9 @@ package br.com.financeiro.api.autenticacao.docs;
 import br.com.financeiro.api.autenticacao.dto.CadastroRequest;
 import br.com.financeiro.api.autenticacao.dto.ConfiguracaoAutenticacaoResponse;
 import br.com.financeiro.api.autenticacao.dto.EntrarComGoogleRequest;
+import br.com.financeiro.api.autenticacao.dto.EsqueciSenhaRequest;
 import br.com.financeiro.api.autenticacao.dto.LoginRequest;
+import br.com.financeiro.api.autenticacao.dto.RedefinirSenhaRequest;
 import br.com.financeiro.api.autenticacao.dto.RefreshTokenRequest;
 import br.com.financeiro.api.autenticacao.dto.TokenResponse;
 import br.com.financeiro.api.autenticacao.dto.UsuarioResponse;
@@ -95,6 +97,41 @@ public interface AutenticacaoApiDoc {
               + " quantos segundos tentar de novo")
   ResponseEntity<TokenResponse> renovar(
       @Valid @RequestBody RefreshTokenRequest request, HttpServletRequest requisicao);
+
+  @Operation(
+      summary = "Esqueci minha senha",
+      description =
+          "Se o e-mail tem conta ativa, envia um link para criar uma nova senha, válido por 30"
+              + " minutos e de uso único. Um pedido novo cancela o link anterior. A resposta é a"
+              + " mesma exista ou não a conta, para não revelar quem está cadastrado. Até 3"
+              + " pedidos por e-mail a cada hora.")
+  @SecurityRequirements
+  @ApiResponse(responseCode = "204", description = "Pedido recebido")
+  @ApiResponse(responseCode = "400", description = "E-mail inválido, com fieldErrors")
+  @ApiResponse(
+      responseCode = "429",
+      description = "Muitos pedidos; o header Retry-After diz em quantos segundos tentar de novo")
+  ResponseEntity<Void> esqueciSenha(
+      @Valid @RequestBody EsqueciSenhaRequest request, HttpServletRequest requisicao);
+
+  @Operation(
+      summary = "Criar nova senha",
+      description =
+          "Troca a senha usando o código do link enviado por e-mail (o que vem depois de"
+              + " #token=). A senha segue as regras do cadastro. Depois disso o link deixa de"
+              + " valer e o bloqueio por senhas erradas daquele e-mail é zerado.")
+  @SecurityRequirements
+  @ApiResponse(responseCode = "204", description = "Senha alterada")
+  @ApiResponse(
+      responseCode = "400",
+      description = "Link inválido, já usado ou expirado, ou senha fora das regras")
+  @ApiResponse(
+      responseCode = "429",
+      description =
+          "Muitos links inválidos saindo do mesmo endereço; o header Retry-After diz em quantos"
+              + " segundos tentar de novo")
+  ResponseEntity<Void> redefinirSenha(
+      @Valid @RequestBody RedefinirSenhaRequest request, HttpServletRequest requisicao);
 
   @Operation(summary = "Usuário logado", description = "Devolve os dados do dono do token.")
   @ApiResponse(responseCode = "200", description = "Usuário encontrado")

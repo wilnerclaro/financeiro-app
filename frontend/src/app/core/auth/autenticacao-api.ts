@@ -16,6 +16,8 @@ export const ROTAS_DA_API_SEM_TOKEN = [
   `${BASE}/refresh`,
   `${BASE}/google`,
   `${BASE}/configuracao`,
+  `${BASE}/esqueci-senha`,
+  `${BASE}/redefinir-senha`,
 ];
 
 @Injectable({ providedIn: 'root' })
@@ -40,5 +42,13 @@ export class AutenticacaoApi {
 
   renovar(refreshToken: string): Observable<TokenResponse> {
     return this.http.post<TokenResponse>(`${BASE}/refresh`, { refreshToken });
+  }
+
+  esqueciSenha(email: string): Observable<void> {
+    return this.http.post<void>(`${BASE}/esqueci-senha`, { email });
+  }
+
+  redefinirSenha(token: string, senha: string): Observable<void> {
+    return this.http.post<void>(`${BASE}/redefinir-senha`, { token, senha });
   }
 }

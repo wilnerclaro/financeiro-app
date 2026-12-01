@@ -273,7 +273,24 @@ Preencha:
 | `POSTGRES_PASSWORD` | a saída do `openssl rand -hex 24` |
 | `JWT_SECRET` | a saída do `openssl rand -base64 48` |
 | `GOOGLE_CLIENT_ID` | o mesmo Client ID que você usa no desenvolvimento (passo 8); vazio esconde o botão do Google |
+| `MAIL_USUARIO` / `MAIL_SENHA` | login e chave SMTP do Brevo (veja abaixo); vazio desliga o "esqueci minha senha" |
+| `EMAIL_REMETENTE` | `financeiro <nao-responda@SEU-DOMINIO>`, com o domínio confirmado no Brevo |
 | `BACKUP_HORA` / `BACKUP_DIAS` | deixe `3` e `14`, ou ajuste |
+
+### Envio de e-mail pelo Brevo
+
+O link do "esqueci minha senha" sai por SMTP. Com o Brevo (plano grátis, com
+limite diário de envios):
+
+1. Crie a conta em brevo.com.
+2. Em **Remetentes e domínios**, adicione o seu domínio e crie no DNS dele os
+   registros que o Brevo mostrar (verificação, DKIM e DMARC). Espere o domínio
+   aparecer como autenticado; sem isso os e-mails caem no spam.
+3. Em **SMTP e API > SMTP**, gere uma chave SMTP. O login mostrado na tela vai
+   em `MAIL_USUARIO` e a chave em `MAIL_SENHA`. `MAIL_HOST` e `MAIL_PORT` já
+   vêm certos no `.env.example`.
+4. Depois de subir o app, peça um link em `/esqueci-senha` com o seu e-mail. Se
+   não chegar, veja `docker compose logs api | grep -i e-mail`.
 
 Salve (`Ctrl+O`, `Enter`, `Ctrl+X`) e proteja o arquivo:
 

@@ -9,7 +9,10 @@ public record LimitesDeTentativasPropriedades(
     Limite loginPorIp,
     Limite cadastroPorIp,
     Limite googlePorIp,
-    Limite renovacaoPorIp) {
+    Limite renovacaoPorIp,
+    Limite esqueciSenhaPorEmail,
+    Limite esqueciSenhaPorIp,
+    Limite redefinicaoPorIp) {
 
   public record Limite(int maximo, Duration janela) {}
 
@@ -20,6 +23,9 @@ public record LimitesDeTentativasPropriedades(
       case CADASTRO_POR_IP -> cadastroPorIp;
       case GOOGLE_POR_IP -> googlePorIp;
       case RENOVACAO_POR_IP -> renovacaoPorIp;
+      case ESQUECI_SENHA_POR_EMAIL -> esqueciSenhaPorEmail;
+      case ESQUECI_SENHA_POR_IP -> esqueciSenhaPorIp;
+      case REDEFINICAO_POR_IP -> redefinicaoPorIp;
     };
   }
 }

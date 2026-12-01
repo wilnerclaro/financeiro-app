@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.com.financeiro.api.TestcontainersConfiguration;
+import br.com.financeiro.api.common.email.MensagemDeEmail;
 import br.com.financeiro.api.common.exception.NaoAutenticadoException;
 import br.com.financeiro.api.security.GooglePropriedades;
 import br.com.financeiro.api.security.IdentidadeGoogle;
@@ -28,6 +29,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,13 +43,16 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
       IntegracaoTest.LOGIN_POR_IP_SEM_LIMITE,
       IntegracaoTest.CADASTRO_POR_IP_SEM_LIMITE,
       IntegracaoTest.GOOGLE_POR_IP_SEM_LIMITE,
-      IntegracaoTest.RENOVACAO_POR_IP_SEM_LIMITE
+      IntegracaoTest.RENOVACAO_POR_IP_SEM_LIMITE,
+      IntegracaoTest.ESQUECI_SENHA_POR_IP_SEM_LIMITE,
+      IntegracaoTest.REDEFINICAO_POR_IP_SEM_LIMITE
     })
 @AutoConfigureMockMvc
 @Import({
   TestcontainersConfiguration.class,
   IntegracaoTest.RelogioFixo.class,
-  IntegracaoTest.GoogleSimulado.class
+  IntegracaoTest.GoogleSimulado.class,
+  IntegracaoTest.CaixaDeEmails.class
 })
 abstract class IntegracaoTest {
 
@@ -64,6 +69,14 @@ abstract class IntegracaoTest {
 
   static final String RENOVACAO_POR_IP_SEM_LIMITE =
       "app.tentativas.renovacao-por-ip.maximo=1000000";
+
+  static final String ESQUECI_SENHA_POR_IP_SEM_LIMITE =
+      "app.tentativas.esqueci-senha-por-ip.maximo=1000000";
+
+  static final String REDEFINICAO_POR_IP_SEM_LIMITE =
+      "app.tentativas.redefinicao-por-ip.maximo=1000000";
+
+  static final Map<String, MensagemDeEmail> EMAILS_ENVIADOS = new ConcurrentHashMap<>();
 
   static final Map<String, IdentidadeGoogle> TOKENS_GOOGLE = new ConcurrentHashMap<>();
 
@@ -104,6 +117,15 @@ abstract class IntegracaoTest {
               .orElseThrow(() -> new NaoAutenticadoException("Token do Google recusado."));
         }
       };
+    }
+  }
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class CaixaDeEmails {
+
+    @EventListener
+    void guardar(MensagemDeEmail mensagem) {
+      EMAILS_ENVIADOS.put(mensagem.para(), mensagem);
     }
   }
 

@@ -26,6 +26,9 @@ class LimitadorDeTentativasTest {
               new Limite(3, Duration.ofMinutes(15)),
               new Limite(2, Duration.ofHours(1)),
               new Limite(3, Duration.ofMinutes(15)),
+              new Limite(3, Duration.ofMinutes(15)),
+              new Limite(3, Duration.ofHours(1)),
+              new Limite(3, Duration.ofHours(1)),
               new Limite(3, Duration.ofMinutes(15))),
           relogio);
 

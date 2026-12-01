@@ -14,7 +14,17 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ArrowRight, ChartLine, Check, Circle, CircleAlert, Moon, ShieldCheck, Sun } from 'lucide';
+import {
+  ArrowRight,
+  ChartLine,
+  Check,
+  Circle,
+  CircleAlert,
+  CircleCheck,
+  Moon,
+  ShieldCheck,
+  Sun,
+} from 'lucide';
 import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
@@ -69,6 +79,7 @@ export class Acesso {
     Check,
     Circle,
     CircleAlert,
+    CircleCheck,
     Moon,
     ShieldCheck,
     Sun,
@@ -76,8 +87,12 @@ export class Acesso {
 
   readonly modo = input<ModoDeAcesso>('entrar');
   readonly voltar = input<string>();
+  readonly senhaAlterada = input<string>();
 
   protected readonly criar = computed(() => this.modo() === 'criar');
+  protected readonly avisarSenhaAlterada = computed(
+    () => !this.criar() && this.senhaAlterada() !== undefined,
+  );
   protected readonly envio = signal<Envio>('parado');
   protected readonly ocupado = computed(() => this.envio() !== 'parado');
   protected readonly erro = signal<ErroDeAcesso | null>(null);

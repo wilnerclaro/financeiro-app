@@ -39,6 +39,8 @@ public class SecurityConfig implements WebMvcConfigurer {
     "/api/auth/refresh",
     "/api/auth/google",
     "/api/auth/configuracao",
+    "/api/auth/esqueci-senha",
+    "/api/auth/redefinir-senha",
     "/actuator/health",
     "/actuator/info",
     "/v3/api-docs/**",
