@@ -10,6 +10,7 @@ import br.com.financeiro.api.autenticacao.dto.TokenResponse;
 import br.com.financeiro.api.autenticacao.dto.UsuarioResponse;
 import br.com.financeiro.api.autenticacao.service.AutenticacaoService;
 import br.com.financeiro.api.security.UsuarioLogado;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -29,19 +30,23 @@ public class AutenticacaoController implements AutenticacaoApiDoc {
   private final AutenticacaoService autenticacaoService;
 
   @PostMapping("/cadastro")
-  public ResponseEntity<TokenResponse> cadastrar(@Valid @RequestBody CadastroRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(autenticacaoService.cadastrar(request));
+  public ResponseEntity<TokenResponse> cadastrar(
+      @Valid @RequestBody CadastroRequest request, HttpServletRequest requisicao) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(autenticacaoService.cadastrar(request, requisicao.getRemoteAddr()));
   }
 
   @PostMapping("/login")
-  public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
-    return ResponseEntity.ok(autenticacaoService.login(request));
+  public ResponseEntity<TokenResponse> login(
+      @Valid @RequestBody LoginRequest request, HttpServletRequest requisicao) {
+    return ResponseEntity.ok(autenticacaoService.login(request, requisicao.getRemoteAddr()));
   }
 
   @PostMapping("/google")
   public ResponseEntity<TokenResponse> entrarComGoogle(
-      @Valid @RequestBody EntrarComGoogleRequest request) {
-    return ResponseEntity.ok(autenticacaoService.entrarComGoogle(request));
+      @Valid @RequestBody EntrarComGoogleRequest request, HttpServletRequest requisicao) {
+    return ResponseEntity.ok(
+        autenticacaoService.entrarComGoogle(request, requisicao.getRemoteAddr()));
   }
 
   @GetMapping("/configuracao")
@@ -50,8 +55,9 @@ public class AutenticacaoController implements AutenticacaoApiDoc {
   }
 
   @PostMapping("/refresh")
-  public ResponseEntity<TokenResponse> renovar(@Valid @RequestBody RefreshTokenRequest request) {
-    return ResponseEntity.ok(autenticacaoService.renovar(request));
+  public ResponseEntity<TokenResponse> renovar(
+      @Valid @RequestBody RefreshTokenRequest request, HttpServletRequest requisicao) {
+    return ResponseEntity.ok(autenticacaoService.renovar(request, requisicao.getRemoteAddr()));
   }
 
   @GetMapping("/eu")

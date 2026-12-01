@@ -22,7 +22,8 @@ o glossário e as regras de cálculo derivados dela estão na skill
 ## Estado atual
 
 Implementados: `autenticacao` (JWT, criar conta e Entrar com Google; identidades
-externas em `usuario_identidades`), `usuario`, `categoria` (com receita
+externas em `usuario_identidades`; limite de tentativas em memória no login,
+cadastro, Google e renovação, com 429 e `Retry-After`), `usuario`, `categoria` (com receita
 ativa/passiva e categorias padrão da planilha no cadastro), `conta` (saldo
 guardado na conta com `@Version`; cartão de crédito com fechamento e
 vencimento), `lancamentofinanceiro` (ATRASADO calculado na leitura, fatura do
@@ -104,7 +105,8 @@ privados: `buscarXDoUsuario`, `validarY`.
 Entidade **nunca** cruza a fronteira do controller.
 
 **Erros**: `BusinessException` → 400, `ResourceNotFoundException` → 404,
-conflito de banco (`DataIntegrityViolationException`) → 409, JSON ou parâmetro
+conflito de banco (`DataIntegrityViolationException`) → 409,
+`MuitasTentativasException` → 429 com `Retry-After`, JSON ou parâmetro
 inválido → 400, tudo tratado no `GlobalExceptionHandler` com envelope
 `ApiErrorResponse`. Erro 500 é sempre logado com stack trace.
 Mensagens em português **com acento** ("Não é possível...") — elas chegam à

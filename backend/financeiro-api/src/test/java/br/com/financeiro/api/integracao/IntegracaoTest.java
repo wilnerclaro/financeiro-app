@@ -34,7 +34,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest(properties = {IntegracaoTest.SEGREDO_JWT_DE_TESTE, IntegracaoTest.GOOGLE_DE_TESTE})
+@SpringBootTest(
+    properties = {
+      IntegracaoTest.SEGREDO_JWT_DE_TESTE,
+      IntegracaoTest.GOOGLE_DE_TESTE,
+      IntegracaoTest.LOGIN_POR_IP_SEM_LIMITE,
+      IntegracaoTest.CADASTRO_POR_IP_SEM_LIMITE,
+      IntegracaoTest.GOOGLE_POR_IP_SEM_LIMITE,
+      IntegracaoTest.RENOVACAO_POR_IP_SEM_LIMITE
+    })
 @AutoConfigureMockMvc
 @Import({
   TestcontainersConfiguration.class,
@@ -47,6 +55,15 @@ abstract class IntegracaoTest {
       "app.jwt.segredo=segredo-apenas-para-testes-com-mais-de-32-bytes";
 
   static final String GOOGLE_DE_TESTE = "app.google.client-id=client-id-de-teste";
+
+  static final String LOGIN_POR_IP_SEM_LIMITE = "app.tentativas.login-por-ip.maximo=1000000";
+
+  static final String CADASTRO_POR_IP_SEM_LIMITE = "app.tentativas.cadastro-por-ip.maximo=1000000";
+
+  static final String GOOGLE_POR_IP_SEM_LIMITE = "app.tentativas.google-por-ip.maximo=1000000";
+
+  static final String RENOVACAO_POR_IP_SEM_LIMITE =
+      "app.tentativas.renovacao-por-ip.maximo=1000000";
 
   static final Map<String, IdentidadeGoogle> TOKENS_GOOGLE = new ConcurrentHashMap<>();
 

@@ -98,6 +98,46 @@ class AutenticacaoIntegracaoTest extends IntegracaoTest {
   }
 
   @Test
+  @DisplayName("na sexta senha errada o e-mail fica bloqueado com 429, até com a senha certa")
+  void bloqueioPorSenhasErradas() throws Exception {
+    Sessao cadastrado = criarUsuario();
+
+    for (int tentativa = 1; tentativa <= 5; tentativa++) {
+      publico("/api/auth/login", corpoLogin(cadastrado.email(), "senha-errada-123"))
+          .andExpect(status().isUnauthorized());
+    }
+
+    publico("/api/auth/login", corpoLogin(cadastrado.email().toUpperCase(), SENHA_PADRAO))
+        .andExpect(status().isTooManyRequests())
+        .andExpect(header().string(HttpHeaders.RETRY_AFTER, "900"))
+        .andExpect(jsonPath("$.status").value(429))
+        .andExpect(
+            jsonPath("$.message")
+                .value("Muitas tentativas seguidas. Tente de novo em 15 minutos."));
+  }
+
+  @Test
+  @DisplayName("o bloqueio de um e-mail não atinge outro e o acerto zera a contagem")
+  void bloqueioSoDoEmailErrado() throws Exception {
+    Sessao vizinho = criarUsuario();
+    Sessao cadastrado = criarUsuario();
+
+    for (int tentativa = 1; tentativa <= 4; tentativa++) {
+      publico("/api/auth/login", corpoLogin(cadastrado.email(), "senha-errada-123"))
+          .andExpect(status().isUnauthorized());
+    }
+    publico("/api/auth/login", corpoLogin(cadastrado.email(), SENHA_PADRAO))
+        .andExpect(status().isOk());
+    for (int tentativa = 1; tentativa <= 5; tentativa++) {
+      publico("/api/auth/login", corpoLogin(cadastrado.email(), "senha-errada-123"))
+          .andExpect(status().isUnauthorized());
+    }
+
+    publico("/api/auth/login", corpoLogin(vizinho.email(), SENHA_PADRAO))
+        .andExpect(status().isOk());
+  }
+
+  @Test
   @DisplayName("refresh token gera um novo par de tokens")
   void refresh() throws Exception {
     Sessao sessao = criarUsuario();

@@ -43,6 +43,22 @@ app:
     url-chaves: https://www.googleapis.com/oauth2/v3/certs
   cors:
     origens-permitidas: ${CORS_ORIGENS:http://localhost:4200}
+  tentativas:
+    login-por-email:
+      maximo: 5
+      janela: 15m
+    login-por-ip:
+      maximo: 30
+      janela: 15m
+    cadastro-por-ip:
+      maximo: 20
+      janela: 1h
+    google-por-ip:
+      maximo: 30
+      janela: 15m
+    renovacao-por-ip:
+      maximo: 30
+      janela: 15m
 
 server:
   port: 8080

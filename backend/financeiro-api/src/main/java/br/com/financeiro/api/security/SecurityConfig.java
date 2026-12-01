@@ -26,7 +26,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties({JwtPropriedades.class, GooglePropriedades.class})
+@EnableConfigurationProperties({
+  JwtPropriedades.class,
+  GooglePropriedades.class,
+  LimitesDeTentativasPropriedades.class
+})
 public class SecurityConfig implements WebMvcConfigurer {
 
   private static final String[] ROTAS_PUBLICAS = {

@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -29,13 +30,29 @@ public interface AutenticacaoApiDoc {
   @ApiResponse(responseCode = "201", description = "Usuário cadastrado")
   @ApiResponse(responseCode = "400", description = "Dados inválidos, com fieldErrors por campo")
   @ApiResponse(responseCode = "409", description = "Já existe uma conta com este e-mail")
-  ResponseEntity<TokenResponse> cadastrar(@Valid @RequestBody CadastroRequest request);
+  @ApiResponse(
+      responseCode = "429",
+      description =
+          "Muitos cadastros saindo do mesmo endereço; o header Retry-After diz em quantos"
+              + " segundos tentar de novo")
+  ResponseEntity<TokenResponse> cadastrar(
+      @Valid @RequestBody CadastroRequest request, HttpServletRequest requisicao);
 
-  @Operation(summary = "Entrar", description = "Troca e-mail e senha por um par de tokens.")
+  @Operation(
+      summary = "Entrar",
+      description =
+          "Troca e-mail e senha por um par de tokens. Depois de 5 senhas erradas para o mesmo"
+              + " e-mail, ou de muitas erradas saindo do mesmo endereço, o login fica bloqueado"
+              + " por 15 minutos. Entrar com a senha certa zera a contagem do e-mail.")
   @SecurityRequirements
   @ApiResponse(responseCode = "200", description = "Login efetuado")
   @ApiResponse(responseCode = "401", description = "E-mail ou senha inválidos, ou usuário inativo")
-  ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request);
+  @ApiResponse(
+      responseCode = "429",
+      description =
+          "Muitas tentativas erradas; o header Retry-After diz em quantos segundos tentar de novo")
+  ResponseEntity<TokenResponse> login(
+      @Valid @RequestBody LoginRequest request, HttpServletRequest requisicao);
 
   @Operation(
       summary = "Entrar com Google",
@@ -50,7 +67,13 @@ public interface AutenticacaoApiDoc {
   @ApiResponse(
       responseCode = "401",
       description = "Token do Google inválido, e-mail não confirmado ou usuário inativo")
-  ResponseEntity<TokenResponse> entrarComGoogle(@Valid @RequestBody EntrarComGoogleRequest request);
+  @ApiResponse(
+      responseCode = "429",
+      description =
+          "Muitos tokens inválidos saindo do mesmo endereço; o header Retry-After diz em quantos"
+              + " segundos tentar de novo")
+  ResponseEntity<TokenResponse> entrarComGoogle(
+      @Valid @RequestBody EntrarComGoogleRequest request, HttpServletRequest requisicao);
 
   @Operation(
       summary = "Configuração das telas de acesso",
@@ -65,7 +88,13 @@ public interface AutenticacaoApiDoc {
   @SecurityRequirements
   @ApiResponse(responseCode = "200", description = "Tokens renovados")
   @ApiResponse(responseCode = "401", description = "Refresh token inválido ou expirado")
-  ResponseEntity<TokenResponse> renovar(@Valid @RequestBody RefreshTokenRequest request);
+  @ApiResponse(
+      responseCode = "429",
+      description =
+          "Muitos refresh tokens inválidos saindo do mesmo endereço; o header Retry-After diz em"
+              + " quantos segundos tentar de novo")
+  ResponseEntity<TokenResponse> renovar(
+      @Valid @RequestBody RefreshTokenRequest request, HttpServletRequest requisicao);
 
   @Operation(summary = "Usuário logado", description = "Devolve os dados do dono do token.")
   @ApiResponse(responseCode = "200", description = "Usuário encontrado")

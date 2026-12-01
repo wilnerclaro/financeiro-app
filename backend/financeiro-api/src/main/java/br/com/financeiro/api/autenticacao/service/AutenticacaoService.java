@@ -13,13 +13,17 @@ import br.com.financeiro.api.common.exception.NaoAutenticadoException;
 import br.com.financeiro.api.common.util.NormalizadorTexto;
 import br.com.financeiro.api.security.GooglePropriedades;
 import br.com.financeiro.api.security.IdentidadeGoogle;
+import br.com.financeiro.api.security.LimitadorDeTentativas;
+import br.com.financeiro.api.security.TipoTentativa;
 import br.com.financeiro.api.security.TokenJwt;
 import br.com.financeiro.api.security.VerificadorTokenGoogle;
 import br.com.financeiro.api.usuario.entity.Usuario;
 import br.com.financeiro.api.usuario.enums.ProvedorIdentidade;
 import br.com.financeiro.api.usuario.service.UsuarioService;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -31,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AutenticacaoService {
 
   private static final String CREDENCIAIS_INVALIDAS = "E-mail ou senha inválidos.";
+  private static final String REFRESH_INVALIDO = "Refresh token inválido ou expirado.";
   private static final int TAMANHO_MAXIMO_NOME = 120;
 
   private final UsuarioService usuarioService;
@@ -39,9 +44,11 @@ public class AutenticacaoService {
   private final TokenJwt tokenJwt;
   private final VerificadorTokenGoogle verificadorTokenGoogle;
   private final GooglePropriedades googlePropriedades;
+  private final LimitadorDeTentativas limitadorDeTentativas;
 
   @Transactional
-  public TokenResponse cadastrar(CadastroRequest request) {
+  public TokenResponse cadastrar(CadastroRequest request, String ip) {
+    limitadorDeTentativas.consumir(TipoTentativa.CADASTRO_POR_IP, ip);
     String email = normalizarEmail(request.email());
 
     if (usuarioService.existeComEmail(email)) {
@@ -53,8 +60,12 @@ public class AutenticacaoService {
   }
 
   @Transactional
-  public TokenResponse entrarComGoogle(EntrarComGoogleRequest request) {
-    IdentidadeGoogle identidade = verificadorTokenGoogle.verificar(request.idToken());
+  public TokenResponse entrarComGoogle(EntrarComGoogleRequest request, String ip) {
+    IdentidadeGoogle identidade =
+        limitandoFalhas(
+            TipoTentativa.GOOGLE_POR_IP,
+            ip,
+            () -> verificadorTokenGoogle.verificar(request.idToken()));
 
     Usuario usuario =
         usuarioService
@@ -72,34 +83,36 @@ public class AutenticacaoService {
   }
 
   @Transactional(readOnly = true)
-  public TokenResponse login(LoginRequest request) {
-    Usuario usuario =
-        usuarioService
-            .buscarPorEmail(normalizarEmail(request.email()))
-            .filter(
-                encontrado ->
-                    encontrado.getSenhaHash() != null
-                        && passwordEncoder.matches(request.senha(), encontrado.getSenhaHash()))
-            .orElseThrow(() -> new NaoAutenticadoException(CREDENCIAIS_INVALIDAS));
+  public TokenResponse login(LoginRequest request, String ip) {
+    String email = normalizarEmail(request.email());
+    limitadorDeTentativas.verificar(TipoTentativa.LOGIN_POR_EMAIL, email);
+    limitadorDeTentativas.verificar(TipoTentativa.LOGIN_POR_IP, ip);
 
+    Optional<Usuario> encontrado =
+        usuarioService
+            .buscarPorEmail(email)
+            .filter(
+                usuario ->
+                    usuario.getSenhaHash() != null
+                        && passwordEncoder.matches(request.senha(), usuario.getSenhaHash()));
+
+    if (encontrado.isEmpty()) {
+      limitadorDeTentativas.registrar(TipoTentativa.LOGIN_POR_EMAIL, email);
+      limitadorDeTentativas.registrar(TipoTentativa.LOGIN_POR_IP, ip);
+      throw new NaoAutenticadoException(CREDENCIAIS_INVALIDAS);
+    }
+
+    limitadorDeTentativas.limpar(TipoTentativa.LOGIN_POR_EMAIL, email);
+    Usuario usuario = encontrado.get();
     validarAtivo(usuario);
     return emitirTokens(usuario);
   }
 
   @Transactional(readOnly = true)
-  public TokenResponse renovar(RefreshTokenRequest request) {
-    UUID usuarioId;
-
-    try {
-      usuarioId = tokenJwt.validarTokenDeRefresh(request.refreshToken());
-    } catch (JwtException exception) {
-      throw new NaoAutenticadoException("Refresh token inválido ou expirado.");
-    }
-
+  public TokenResponse renovar(RefreshTokenRequest request, String ip) {
     Usuario usuario =
-        usuarioService
-            .buscarSeExistir(usuarioId)
-            .orElseThrow(() -> new NaoAutenticadoException("Refresh token inválido ou expirado."));
+        limitandoFalhas(
+            TipoTentativa.RENOVACAO_POR_IP, ip, () -> buscarDonoDoRefresh(request.refreshToken()));
 
     validarAtivo(usuario);
     return emitirTokens(usuario);
@@ -108,6 +121,30 @@ public class AutenticacaoService {
   @Transactional(readOnly = true)
   public UsuarioResponse buscarUsuarioLogado(UUID usuarioId) {
     return paraResponse(usuarioService.buscar(usuarioId));
+  }
+
+  private <T> T limitandoFalhas(TipoTentativa tipo, String ip, Supplier<T> acao) {
+    limitadorDeTentativas.verificar(tipo, ip);
+    try {
+      return acao.get();
+    } catch (NaoAutenticadoException exception) {
+      limitadorDeTentativas.registrar(tipo, ip);
+      throw exception;
+    }
+  }
+
+  private Usuario buscarDonoDoRefresh(String refreshToken) {
+    UUID usuarioId;
+
+    try {
+      usuarioId = tokenJwt.validarTokenDeRefresh(refreshToken);
+    } catch (JwtException exception) {
+      throw new NaoAutenticadoException(REFRESH_INVALIDO);
+    }
+
+    return usuarioService
+        .buscarSeExistir(usuarioId)
+        .orElseThrow(() -> new NaoAutenticadoException(REFRESH_INVALIDO));
   }
 
   private Usuario ligarOuCriarUsuarioDoGoogle(IdentidadeGoogle identidade) {

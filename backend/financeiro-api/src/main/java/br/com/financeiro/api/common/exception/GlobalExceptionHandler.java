@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -91,6 +92,15 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ApiErrorResponse> tratarConflito(
       ConflitoException exception, HttpServletRequest request) {
     return responder(HttpStatus.CONFLICT, exception.getMessage(), request);
+  }
+
+  @ExceptionHandler(MuitasTentativasException.class)
+  public ResponseEntity<ApiErrorResponse> tratarMuitasTentativas(
+      MuitasTentativasException exception, HttpServletRequest request) {
+    HttpStatus status = HttpStatus.TOO_MANY_REQUESTS;
+    return ResponseEntity.status(status)
+        .header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.getSegundosParaTentarDeNovo()))
+        .body(criarRespostaDeErro(status, exception.getMessage(), request, List.of()));
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
