@@ -10,6 +10,7 @@ export function tokenDeTeste(versao = 1): TokenResponse {
       id: 'b3c1f0a2-0000-4000-8000-000000000001',
       nome: 'Ana Souza',
       email: 'ana@exemplo.com',
+      emailConfirmado: true,
     },
   };
 }

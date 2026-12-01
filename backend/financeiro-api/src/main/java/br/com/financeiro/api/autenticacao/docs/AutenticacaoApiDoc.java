@@ -2,6 +2,7 @@ package br.com.financeiro.api.autenticacao.docs;
 
 import br.com.financeiro.api.autenticacao.dto.CadastroRequest;
 import br.com.financeiro.api.autenticacao.dto.ConfiguracaoAutenticacaoResponse;
+import br.com.financeiro.api.autenticacao.dto.ConfirmarEmailRequest;
 import br.com.financeiro.api.autenticacao.dto.EntrarComGoogleRequest;
 import br.com.financeiro.api.autenticacao.dto.EsqueciSenhaRequest;
 import br.com.financeiro.api.autenticacao.dto.LoginRequest;
@@ -62,7 +63,9 @@ public interface AutenticacaoApiDoc {
           "Recebe o ID token do Google Identity Services e o valida com as chaves públicas do"
               + " Google (assinatura, emissor, validade, público igual ao Client ID e e-mail"
               + " confirmado). Se a conta Google já está ligada, entra; se o e-mail já tem conta,"
-              + " liga a conta Google a ela; senão, cria o usuário com o nome do Google.")
+              + " liga a conta Google a ela; senão, cria o usuário com o nome do Google. Se a"
+              + " conta existente ainda não tinha o e-mail confirmado, o Google confirma e a senha"
+              + " dela é apagada, porque pode ter sido criada por outra pessoa.")
   @SecurityRequirements
   @ApiResponse(responseCode = "200", description = "Login efetuado")
   @ApiResponse(responseCode = "400", description = "Login com Google não configurado no servidor")
@@ -132,6 +135,34 @@ public interface AutenticacaoApiDoc {
               + " segundos tentar de novo")
   ResponseEntity<Void> redefinirSenha(
       @Valid @RequestBody RedefinirSenhaRequest request, HttpServletRequest requisicao);
+
+  @Operation(
+      summary = "Confirmar e-mail",
+      description =
+          "Confirma o e-mail com o código do link enviado no cadastro (o que vem depois de"
+              + " #token=). O link vale por 24 horas e só funciona uma vez.")
+  @SecurityRequirements
+  @ApiResponse(responseCode = "204", description = "E-mail confirmado")
+  @ApiResponse(responseCode = "400", description = "Link inválido, já usado ou expirado")
+  @ApiResponse(
+      responseCode = "429",
+      description =
+          "Muitos links inválidos saindo do mesmo endereço; o header Retry-After diz em quantos"
+              + " segundos tentar de novo")
+  ResponseEntity<Void> confirmarEmail(
+      @Valid @RequestBody ConfirmarEmailRequest request, HttpServletRequest requisicao);
+
+  @Operation(
+      summary = "Reenviar confirmação de e-mail",
+      description =
+          "Manda de novo o link de confirmação para o e-mail do usuário logado e cancela o"
+              + " anterior. Não faz nada se o e-mail já está confirmado. Até 3 por hora.")
+  @ApiResponse(responseCode = "204", description = "Pedido recebido")
+  @ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado")
+  @ApiResponse(
+      responseCode = "429",
+      description = "Muitos pedidos; o header Retry-After diz em quantos segundos tentar de novo")
+  ResponseEntity<Void> reenviarConfirmacao(@UsuarioLogado UUID usuarioId);
 
   @Operation(summary = "Usuário logado", description = "Devolve os dados do dono do token.")
   @ApiResponse(responseCode = "200", description = "Usuário encontrado")

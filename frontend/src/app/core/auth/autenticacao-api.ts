@@ -18,6 +18,7 @@ export const ROTAS_DA_API_SEM_TOKEN = [
   `${BASE}/configuracao`,
   `${BASE}/esqueci-senha`,
   `${BASE}/redefinir-senha`,
+  `${BASE}/confirmar-email`,
 ];
 
 @Injectable({ providedIn: 'root' })
@@ -50,5 +51,13 @@ export class AutenticacaoApi {
 
   redefinirSenha(token: string, senha: string): Observable<void> {
     return this.http.post<void>(`${BASE}/redefinir-senha`, { token, senha });
+  }
+
+  confirmarEmail(token: string): Observable<void> {
+    return this.http.post<void>(`${BASE}/confirmar-email`, { token });
+  }
+
+  reenviarConfirmacao(): Observable<void> {
+    return this.http.post<void>(`${BASE}/reenviar-confirmacao`, null);
   }
 }

@@ -29,7 +29,7 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
     Sessao usuario = criarUsuario();
 
     pedirLink(usuario.email().toUpperCase()).andExpect(status().isNoContent());
-    MensagemDeEmail email = EMAILS_ENVIADOS.get(usuario.email());
+    MensagemDeEmail email = emailRecebido(usuario.email(), ASSUNTO_NOVA_SENHA);
 
     assertThat(email.assunto()).isEqualTo("Crie uma nova senha");
     assertThat(email.texto())
@@ -37,7 +37,7 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
         .contains("http://localhost:4200/redefinir-senha#token=");
     assertThat(email.html()).contains("Usu&aacute;rio de teste").contains("Criar nova senha");
 
-    redefinir(tokenDe(email), NOVA_SENHA).andExpect(status().isNoContent());
+    redefinir(tokenDoLink(email), NOVA_SENHA).andExpect(status().isNoContent());
 
     entrar(usuario.email(), NOVA_SENHA).andExpect(status().isOk());
     entrar(usuario.email(), SENHA_PADRAO).andExpect(status().isUnauthorized());
@@ -50,7 +50,7 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
 
     pedirLink(email).andExpect(status().isNoContent());
 
-    assertThat(EMAILS_ENVIADOS).doesNotContainKey(email);
+    assertThat(emailRecebido(email, ASSUNTO_NOVA_SENHA)).isNull();
   }
 
   @Test
@@ -58,7 +58,7 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
   void usoUnico() throws Exception {
     Sessao usuario = criarUsuario();
     pedirLink(usuario.email());
-    String token = tokenDe(EMAILS_ENVIADOS.get(usuario.email()));
+    String token = tokenDoLink(emailRecebido(usuario.email(), ASSUNTO_NOVA_SENHA));
 
     redefinir(token, NOVA_SENHA).andExpect(status().isNoContent());
 
@@ -72,9 +72,9 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
   void linkNovoCancelaOAnterior() throws Exception {
     Sessao usuario = criarUsuario();
     pedirLink(usuario.email());
-    String primeiro = tokenDe(EMAILS_ENVIADOS.get(usuario.email()));
+    String primeiro = tokenDoLink(emailRecebido(usuario.email(), ASSUNTO_NOVA_SENHA));
     pedirLink(usuario.email());
-    String segundo = tokenDe(EMAILS_ENVIADOS.get(usuario.email()));
+    String segundo = tokenDoLink(emailRecebido(usuario.email(), ASSUNTO_NOVA_SENHA));
 
     redefinir(primeiro, NOVA_SENHA).andExpect(status().isBadRequest());
     redefinir(segundo, NOVA_SENHA).andExpect(status().isNoContent());
@@ -90,7 +90,7 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
             + " WHERE usuario_id = ?",
         usuario.id());
 
-    redefinir(tokenDe(EMAILS_ENVIADOS.get(usuario.email())), NOVA_SENHA)
+    redefinir(tokenDoLink(emailRecebido(usuario.email(), ASSUNTO_NOVA_SENHA)), NOVA_SENHA)
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.message").value(LINK_INVALIDO));
   }
@@ -121,7 +121,7 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
     entrar(usuario.email(), SENHA_PADRAO).andExpect(status().isTooManyRequests());
 
     pedirLink(usuario.email());
-    redefinir(tokenDe(EMAILS_ENVIADOS.get(usuario.email())), NOVA_SENHA)
+    redefinir(tokenDoLink(emailRecebido(usuario.email(), ASSUNTO_NOVA_SENHA)), NOVA_SENHA)
         .andExpect(status().isNoContent());
 
     entrar(usuario.email(), NOVA_SENHA).andExpect(status().isOk());
@@ -168,13 +168,5 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
 
   private ResultActions publico(String url, String corpo) throws Exception {
     return mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(corpo));
-  }
-
-  private static String tokenDe(MensagemDeEmail email) {
-    String marcador = "#token=";
-    String texto = email.texto();
-    int inicio = texto.indexOf(marcador) + marcador.length();
-    int fim = texto.indexOf('\n', inicio);
-    return texto.substring(inicio, fim).trim();
   }
 }

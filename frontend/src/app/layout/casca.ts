@@ -20,6 +20,7 @@ import { Tooltip } from 'primeng/tooltip';
 import { filter } from 'rxjs';
 import { Sessao } from '../core/auth/sessao';
 import { Tema } from '../core/config/tema';
+import { AvisoDeConfirmacao } from '../features/autenticacao/components/aviso-de-confirmacao/aviso-de-confirmacao';
 import { ImportarExtrato } from '../features/importar/components/importar-extrato/importar-extrato';
 import { ImportacaoDeExtrato } from '../features/importar/state/importacao-de-extrato';
 import { SinoDeAlertas } from '../features/orcamento/components/sino-de-alertas/sino-de-alertas';
@@ -46,6 +47,7 @@ const MENU: ItemDoMenu[] = [
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    AvisoDeConfirmacao,
     Button,
     Tooltip,
     Icone,

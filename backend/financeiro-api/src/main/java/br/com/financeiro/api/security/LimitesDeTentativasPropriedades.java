@@ -12,7 +12,9 @@ public record LimitesDeTentativasPropriedades(
     Limite renovacaoPorIp,
     Limite esqueciSenhaPorEmail,
     Limite esqueciSenhaPorIp,
-    Limite redefinicaoPorIp) {
+    Limite redefinicaoPorIp,
+    Limite confirmacaoPorIp,
+    Limite reenvioDeConfirmacaoPorUsuario) {
 
   public record Limite(int maximo, Duration janela) {}
 
@@ -26,6 +28,8 @@ public record LimitesDeTentativasPropriedades(
       case ESQUECI_SENHA_POR_EMAIL -> esqueciSenhaPorEmail;
       case ESQUECI_SENHA_POR_IP -> esqueciSenhaPorIp;
       case REDEFINICAO_POR_IP -> redefinicaoPorIp;
+      case CONFIRMACAO_POR_IP -> confirmacaoPorIp;
+      case REENVIO_DE_CONFIRMACAO_POR_USUARIO -> reenvioDeConfirmacaoPorUsuario;
     };
   }
 }

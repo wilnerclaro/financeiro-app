@@ -45,7 +45,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
       IntegracaoTest.GOOGLE_POR_IP_SEM_LIMITE,
       IntegracaoTest.RENOVACAO_POR_IP_SEM_LIMITE,
       IntegracaoTest.ESQUECI_SENHA_POR_IP_SEM_LIMITE,
-      IntegracaoTest.REDEFINICAO_POR_IP_SEM_LIMITE
+      IntegracaoTest.REDEFINICAO_POR_IP_SEM_LIMITE,
+      IntegracaoTest.CONFIRMACAO_POR_IP_SEM_LIMITE
     })
 @AutoConfigureMockMvc
 @Import({
@@ -75,6 +76,13 @@ abstract class IntegracaoTest {
 
   static final String REDEFINICAO_POR_IP_SEM_LIMITE =
       "app.tentativas.redefinicao-por-ip.maximo=1000000";
+
+  static final String CONFIRMACAO_POR_IP_SEM_LIMITE =
+      "app.tentativas.confirmacao-por-ip.maximo=1000000";
+
+  static final String ASSUNTO_CONFIRMACAO = "Confirme seu e-mail";
+
+  static final String ASSUNTO_NOVA_SENHA = "Crie uma nova senha";
 
   static final Map<String, MensagemDeEmail> EMAILS_ENVIADOS = new ConcurrentHashMap<>();
 
@@ -125,8 +133,31 @@ abstract class IntegracaoTest {
 
     @EventListener
     void guardar(MensagemDeEmail mensagem) {
-      EMAILS_ENVIADOS.put(mensagem.para(), mensagem);
+      EMAILS_ENVIADOS.put(chaveDoEmail(mensagem.para(), mensagem.assunto()), mensagem);
     }
+  }
+
+  private static String chaveDoEmail(String para, String assunto) {
+    return assunto + " para " + para;
+  }
+
+  protected static MensagemDeEmail emailRecebido(String para, String assunto) {
+    return EMAILS_ENVIADOS.get(chaveDoEmail(para, assunto));
+  }
+
+  protected static String tokenDoLink(MensagemDeEmail email) {
+    String marcador = "#token=";
+    String texto = email.texto();
+    int inicio = texto.indexOf(marcador) + marcador.length();
+    int fim = texto.indexOf('\n', inicio);
+    return texto.substring(inicio, fim).trim();
+  }
+
+  protected ResultActions confirmarEmail(String token) throws Exception {
+    return mockMvc.perform(
+        post("/api/auth/confirmar-email")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"token\":\"%s\"}".formatted(token)));
   }
 
   protected Sessao criarUsuario() throws Exception {

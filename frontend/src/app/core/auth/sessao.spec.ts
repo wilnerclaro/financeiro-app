@@ -70,6 +70,22 @@ describe('Sessao', () => {
     expect(sessionStorage.getItem(CHAVE_REFRESH_TOKEN)).toBe('refresh-3');
   });
 
+  it('marca o e-mail como confirmado sem perder o resto do usuário', async () => {
+    sessao.marcarEmailConfirmado();
+    expect(sessao.usuario()).toBeNull();
+
+    const login = firstValueFrom(sessao.entrar({ email: 'ana@exemplo.com', senha: 'segredo123' }));
+    const token = tokenDeTeste();
+    http
+      .expectOne('/api/auth/login')
+      .flush({ ...token, usuario: { ...token.usuario, emailConfirmado: false } });
+    await login;
+
+    sessao.marcarEmailConfirmado();
+
+    expect(sessao.usuario()).toEqual({ ...token.usuario, emailConfirmado: true });
+  });
+
   it('não chama a API para renovar quando não há refresh token', async () => {
     await expect(firstValueFrom(sessao.renovar())).rejects.toThrow('Não há sessão para renovar.');
   });

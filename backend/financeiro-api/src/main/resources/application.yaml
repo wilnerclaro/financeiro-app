@@ -84,6 +84,12 @@ app:
     redefinicao-por-ip:
       maximo: 10
       janela: 15m
+    confirmacao-por-ip:
+      maximo: 10
+      janela: 15m
+    reenvio-de-confirmacao-por-usuario:
+      maximo: 3
+      janela: 1h
   email:
     remetente: ${EMAIL_REMETENTE:financeiro <nao-responda@localhost>}
     url-do-app: ${URL_DO_APP:http://localhost:4200}

@@ -4,16 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import { RedefinirSenha, tokenDoFragmento } from './redefinir-senha';
-
-describe('tokenDoFragmento', () => {
-  it('lê o código só do fragmento token=', () => {
-    expect(tokenDoFragmento('token=abc')).toBe('abc');
-    expect(tokenDoFragmento('token=')).toBeNull();
-    expect(tokenDoFragmento('outra=abc')).toBeNull();
-    expect(tokenDoFragmento(null)).toBeNull();
-  });
-});
+import { RedefinirSenha } from './redefinir-senha';
 
 describe('RedefinirSenha', () => {
   let fixture: ComponentFixture<RedefinirSenha>;

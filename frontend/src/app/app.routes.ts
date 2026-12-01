@@ -37,6 +37,14 @@ export const routes: Routes = [
     title: 'Criar nova senha · financeiro',
   },
   {
+    path: 'confirmar-email',
+    loadComponent: () =>
+      import('./features/autenticacao/pages/confirmar-email/confirmar-email').then(
+        (m) => m.ConfirmarEmail,
+      ),
+    title: 'Confirmar e-mail · financeiro',
+  },
+  {
     path: '',
     canActivate: [autenticadoGuard],
     loadComponent: () => import('./layout/casca').then((m) => m.Casca),

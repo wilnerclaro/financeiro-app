@@ -1,0 +1,29 @@
+@if (email(); as email) {
+  <p-message severity="info" role="status">
+    <span class="conteudo-aviso">
+      <app-icone [icone]="icone" />
+      <span class="texto">
+        <strong>Confirme seu e-mail.</strong>
+        @if (reenvio() === 'enviado') {
+          Enviamos um novo link para {{ email }}. Confira também o spam.
+        } @else {
+          Enviamos um link para {{ email }} quando você criou a conta.
+        }
+        @if (erro(); as erro) {
+          <span class="erro">{{ erro }}</span>
+        }
+      </span>
+      @if (reenvio() !== 'enviado') {
+        <p-button
+          [text]="true"
+          size="small"
+          [loading]="reenvio() === 'enviando'"
+          [disabled]="reenvio() === 'enviando'"
+          (onClick)="reenviar()"
+        >
+          <span>{{ reenvio() === 'enviando' ? 'Reenviando…' : 'Reenviar link' }}</span>
+        </p-button>
+      }
+    </span>
+  </p-message>
+}

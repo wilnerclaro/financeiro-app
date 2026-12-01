@@ -20,6 +20,8 @@ import br.com.financeiro.api.security.VerificadorTokenGoogle;
 import br.com.financeiro.api.usuario.entity.Usuario;
 import br.com.financeiro.api.usuario.enums.ProvedorIdentidade;
 import br.com.financeiro.api.usuario.service.UsuarioService;
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -45,6 +47,8 @@ public class AutenticacaoService {
   private final VerificadorTokenGoogle verificadorTokenGoogle;
   private final GooglePropriedades googlePropriedades;
   private final LimitadorDeTentativas limitadorDeTentativas;
+  private final ConfirmacaoDeEmailService confirmacaoDeEmailService;
+  private final Clock clock;
 
   @Transactional
   public TokenResponse cadastrar(CadastroRequest request, String ip) {
@@ -55,7 +59,9 @@ public class AutenticacaoService {
       throw new ConflitoException("Já existe uma conta com este e-mail.");
     }
 
-    Usuario salvo = criarUsuario(request.nome(), email, passwordEncoder.encode(request.senha()));
+    Usuario salvo =
+        criarUsuario(request.nome(), email, passwordEncoder.encode(request.senha()), null);
+    confirmacaoDeEmailService.enviarLink(salvo);
     return emitirTokens(salvo);
   }
 
@@ -149,20 +155,33 @@ public class AutenticacaoService {
 
   private Usuario ligarOuCriarUsuarioDoGoogle(IdentidadeGoogle identidade) {
     String email = normalizarEmail(identidade.email());
+    OffsetDateTime agora = OffsetDateTime.now(clock);
     Usuario usuario =
         usuarioService
             .buscarPorEmail(email)
-            .orElseGet(() -> criarUsuario(nomeDoGoogle(identidade, email), email, null));
+            .map(existente -> assumirContaNaoConfirmada(existente, agora))
+            .orElseGet(() -> criarUsuario(nomeDoGoogle(identidade, email), email, null, agora));
     usuarioService.ligarIdentidade(usuario, ProvedorIdentidade.GOOGLE, identidade.sujeito());
     return usuario;
   }
 
-  private Usuario criarUsuario(String nome, String email, String senhaHash) {
+  private Usuario assumirContaNaoConfirmada(Usuario usuario, OffsetDateTime agora) {
+    if (usuario.getEmailConfirmadoEm() != null) {
+      return usuario;
+    }
+    usuario.setSenhaHash(null);
+    usuario.setEmailConfirmadoEm(agora);
+    return usuarioService.salvar(usuario);
+  }
+
+  private Usuario criarUsuario(
+      String nome, String email, String senhaHash, OffsetDateTime emailConfirmadoEm) {
     Usuario usuario = new Usuario();
     usuario.setNome(NormalizadorTexto.normalizarNome(nome));
     usuario.setEmail(email);
     usuario.setSenhaHash(senhaHash);
     usuario.setAtivo(true);
+    usuario.setEmailConfirmadoEm(emailConfirmadoEm);
 
     Usuario salvo = usuarioService.salvar(usuario);
     categoriasPadraoService.criarPara(salvo.getId());
@@ -193,7 +212,11 @@ public class AutenticacaoService {
   }
 
   private UsuarioResponse paraResponse(Usuario usuario) {
-    return new UsuarioResponse(usuario.getId(), usuario.getNome(), usuario.getEmail());
+    return new UsuarioResponse(
+        usuario.getId(),
+        usuario.getNome(),
+        usuario.getEmail(),
+        usuario.getEmailConfirmadoEm() != null);
   }
 
   private static String normalizarEmail(String email) {

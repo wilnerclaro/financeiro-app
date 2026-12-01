@@ -17,6 +17,7 @@ import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 import { finalize } from 'rxjs';
 import { AutenticacaoApi } from '../../../../core/auth/autenticacao-api';
+import { tokenDoFragmento } from '../../../../core/auth/token-do-fragmento';
 import { Tema } from '../../../../core/config/tema';
 import { ApiErrorResponse, mensagemDoErro } from '../../../../core/error-handling/erro-api';
 import { Icone } from '../../../../shared/components/icone/icone';
@@ -25,14 +26,6 @@ import { PainelAcesso } from '../../components/painel-acesso/painel-acesso';
 type ErroDeRedefinicao = { tipo: 'link'; texto: string } | { tipo: 'mensagem'; texto: string };
 
 const SENHA_COM_LETRA_E_NUMERO = /^(?=.*\p{L})(?=.*\d).*$/u;
-const PREFIXO_DO_TOKEN = 'token=';
-
-export function tokenDoFragmento(fragmento: string | null): string | null {
-  if (!fragmento?.startsWith(PREFIXO_DO_TOKEN)) {
-    return null;
-  }
-  return fragmento.slice(PREFIXO_DO_TOKEN.length) || null;
-}
 
 @Component({
   selector: 'app-redefinir-senha',
