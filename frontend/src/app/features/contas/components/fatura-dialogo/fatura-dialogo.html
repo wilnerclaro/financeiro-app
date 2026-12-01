@@ -24,7 +24,7 @@
       <div class="resumo superficie">
         <div>
           <p class="rotulo">Total</p>
-          <p class="num total">{{ brl(f.total) }}</p>
+          <p class="num total" [class.des]="f.total > 0">{{ brl(f.total) }}</p>
         </div>
         <div>
           <p class="rotulo">Fecha em</p>

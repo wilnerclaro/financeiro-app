@@ -192,6 +192,11 @@ public class ContaService {
     return contaRepository.somarSaldoEmContas(usuarioId);
   }
 
+  @Transactional(readOnly = true)
+  public BigDecimal somarSaldoInvestido(UUID usuarioId) {
+    return contaRepository.somarSaldoInvestido(usuarioId);
+  }
+
   private void validarDiasDaFatura(TipoConta tipo, Integer diaFechamento, Integer diaVencimento) {
     if (TipoConta.CARTAO_CREDITO.equals(tipo) && (diaFechamento == null || diaVencimento == null)) {
       throw new BusinessException(

@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -5,6 +7,7 @@ import { UsuarioResponse } from '../core/auth/autenticacao.models';
 import { Sessao } from '../core/auth/sessao';
 import { Tema } from '../core/config/tema';
 import { ImportacaoDeExtrato } from '../features/importar/state/importacao-de-extrato';
+import { AlertasDoOrcamento } from '../features/orcamento/state/alertas-do-orcamento';
 import { Casca } from './casca';
 
 describe('Casca', () => {
@@ -12,24 +15,41 @@ describe('Casca', () => {
   const sair = vi.fn();
   const alternar = vi.fn();
   const abrirImportacao = vi.fn();
+  const recarregarAlertas = vi.fn();
+  const concluidas = signal(0);
   const usuario = signal<UsuarioResponse | null>({
     id: '1',
     nome: 'Ana Souza',
     email: 'ana@exemplo.com',
+    emailConfirmado: true,
   });
 
   beforeEach(async () => {
     sair.mockReset();
     alternar.mockReset();
     abrirImportacao.mockReset();
+    recarregarAlertas.mockReset();
+    concluidas.set(0);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: Sessao, useValue: { usuario, sair } },
         { provide: Tema, useValue: { escuro: signal(true), alternar } },
         {
           provide: ImportacaoDeExtrato,
-          useValue: { aberta: signal(false), abrir: abrirImportacao },
+          useValue: { aberta: signal(false), abrir: abrirImportacao, concluidas },
+        },
+        {
+          provide: AlertasDoOrcamento,
+          useValue: {
+            mes: signal('novembro'),
+            alertas: signal([]),
+            percentualDeAlerta: signal(0.9),
+            acimaDoPrevisto: signal(0),
+            recarregar: recarregarAlertas,
+          },
         },
       ],
     });
@@ -92,5 +112,19 @@ describe('Casca', () => {
     campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'I', bubbles: true }));
     campo.remove();
     expect(abrirImportacao).toHaveBeenCalledTimes(2);
+  });
+
+  it('atualiza os avisos do orçamento ao trocar de tela e ao concluir uma importação', async () => {
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('app-sino-de-alertas'),
+    ).not.toBeNull();
+    expect(recarregarAlertas).not.toHaveBeenCalled();
+
+    await TestBed.inject(Router).navigateByUrl('/');
+    expect(recarregarAlertas).toHaveBeenCalledTimes(1);
+
+    concluidas.set(1);
+    await fixture.whenStable();
+    expect(recarregarAlertas).toHaveBeenCalledTimes(2);
   });
 });

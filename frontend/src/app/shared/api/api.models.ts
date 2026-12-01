@@ -62,6 +62,13 @@ export interface Fatura {
   lancamentos: Lancamento[];
 }
 
+export interface LancarRendimentoRequest {
+  contaId: string;
+  categoriaId: string;
+  saldoInformado: number;
+  data: string;
+}
+
 export interface PagarFaturaRequest {
   contaId: string;
   ano: number;
@@ -234,6 +241,26 @@ export interface CategoriaComPrevisto {
   percentualRealizado: number;
 }
 
+export type NivelDoAlerta = 'NO_LIMITE' | 'ACIMA_DO_PREVISTO';
+
+export interface AlertaDoOrcamento {
+  categoriaId: string;
+  nome: string;
+  grupo: string | null;
+  nivel: NivelDoAlerta;
+  previsto: number;
+  realizado: number;
+  desvio: number;
+  percentualRealizado: number;
+}
+
+export interface AlertasDoOrcamento {
+  ano: number;
+  mes: number;
+  percentualDeAlerta: number;
+  alertas: AlertaDoOrcamento[];
+}
+
 export interface MesDaEvolucao {
   ano: number;
   mes: number;
@@ -286,6 +313,7 @@ export interface Inicio {
     faixa: number;
     proximoMarco: number | null;
     faltaParaProximoMarco: number;
+    totalInvestido: number;
   };
   evolucao: MesDaEvolucao[];
   paraPagar: { total: number; quantidade: number; itens: Lancamento[] };

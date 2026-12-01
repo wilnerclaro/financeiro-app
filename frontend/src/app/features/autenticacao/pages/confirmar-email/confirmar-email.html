@@ -1,0 +1,77 @@
+<div class="tela">
+  <main class="lado-form">
+    <div class="barra-topo">
+      <a routerLink="/" class="marca">
+        <span class="logo"
+          ><app-icone [icone]="icones.ChartLine" [tamanho]="18" [traco]="2"
+        /></span>
+        financeiro
+      </a>
+      <p-button
+        [text]="true"
+        severity="secondary"
+        size="small"
+        [ariaLabel]="tema.escuro() ? 'Usar tema claro' : 'Usar tema escuro'"
+        (onClick)="tema.alternar()"
+      >
+        <app-icone [icone]="tema.escuro() ? icones.Sun : icones.Moon" />
+      </p-button>
+    </div>
+
+    <section class="form-caixa" aria-labelledby="titulo-confirmar" aria-live="polite">
+      @switch (estado()) {
+        @case ('confirmando') {
+          <header>
+            <h1 id="titulo-confirmar">Confirmando seu e-mail…</h1>
+            <p class="aux">Só um instante.</p>
+          </header>
+        }
+        @case ('confirmado') {
+          <header>
+            <h1 id="titulo-confirmar">E-mail confirmado</h1>
+            <p class="aux">Tudo certo. Agora sua conta está protegida.</p>
+          </header>
+          <p-message severity="success" role="status">
+            <span class="mensagem-erro">
+              <app-icone [icone]="icones.CircleCheck" />
+              <span>Obrigado por confirmar.</span>
+            </span>
+          </p-message>
+        }
+        @case ('recusado') {
+          <header>
+            <h1 id="titulo-confirmar">Não deu para confirmar</h1>
+          </header>
+          <p-message severity="error" role="alert">
+            <span class="mensagem-erro">
+              <app-icone [icone]="icones.CircleAlert" />
+              <span>{{ motivoDaRecusa() }}</span>
+            </span>
+          </p-message>
+        }
+        @default {
+          <header>
+            <h1 id="titulo-confirmar">Link incompleto</h1>
+            <p class="aux">
+              Abra de novo o link que enviamos por e-mail. Se ele já venceu, peça um novo dentro do
+              app.
+            </p>
+          </header>
+        }
+      }
+
+      @if (estado() !== 'confirmando') {
+        <p class="trocar">
+          <a routerLink="/" class="link">Ir para o app</a>
+        </p>
+      }
+    </section>
+
+    <p class="rodape aux">
+      <app-icone [icone]="icones.ShieldCheck" [tamanho]="14" />
+      Seus dados ficam só com você e sua família. Nada é vendido ou compartilhado.
+    </p>
+  </main>
+
+  <app-painel-acesso class="lado-visual" />
+</div>

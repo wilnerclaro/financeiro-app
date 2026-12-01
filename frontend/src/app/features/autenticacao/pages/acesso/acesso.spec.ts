@@ -88,6 +88,21 @@ describe('Acesso', () => {
       expect(elemento().querySelector('.trocar a')?.getAttribute('href')).toBe('/criar-conta');
     });
 
+    it('leva para o esqueci minha senha', () => {
+      expect(elemento().querySelector('a.esqueci')?.getAttribute('href')).toBe('/esqueci-senha');
+    });
+
+    it('avisa que a senha foi alterada quando volta da troca de senha', async () => {
+      expect(elemento().textContent).not.toContain('Senha alterada.');
+
+      fixture.componentRef.setInput('senhaAlterada', 'sim');
+      await fixture.whenStable();
+
+      expect(elemento().querySelector('[role="status"]')?.textContent).toContain(
+        'Senha alterada. Entre com a nova senha.',
+      );
+    });
+
     it('esconde o Google quando a API não tem Client ID', () => {
       expect(elemento().querySelector('.google')).toBeNull();
       expect(elemento().textContent).not.toContain('ou com e-mail');

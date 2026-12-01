@@ -4,6 +4,7 @@ import br.com.financeiro.api.lancamentofinanceiro.dto.AtualizarLancamentoFinance
 import br.com.financeiro.api.lancamentofinanceiro.dto.CriarLancamentoFinanceiroRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.FaturaCartaoResponse;
 import br.com.financeiro.api.lancamentofinanceiro.dto.LancamentoFinanceiroResponse;
+import br.com.financeiro.api.lancamentofinanceiro.dto.LancarRendimentoRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.PagarFaturaRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.PagarLancamentoFinanceiroRequest;
 import br.com.financeiro.api.lancamentofinanceiro.enums.StatusLancamentoFinanceiro;
@@ -39,6 +40,23 @@ public interface LancamentoFinanceiroApiDoc {
   @ApiResponse(responseCode = "404", description = "Usuário, conta ou categoria não encontrada")
   ResponseEntity<LancamentoFinanceiroResponse> criar(
       @UsuarioLogado UUID usuarioId, @Valid @RequestBody CriarLancamentoFinanceiroRequest request);
+
+  @Operation(
+      summary = "Lançar rendimento pelo saldo",
+      description =
+          "Recebe o saldo que o banco mostra para uma conta de investimento e lança a diferença "
+              + "para o saldo atual como receita paga na categoria passiva escolhida. Assim o "
+              + "rendimento entra no Independenciômetro. Saldo igual ou menor não gera lançamento: "
+              + "saque da conta é transferência.")
+  @ApiResponse(responseCode = "201", description = "Rendimento lançado")
+  @ApiResponse(
+      responseCode = "400",
+      description =
+          "A conta não é de investimento ou está inativa, a categoria não é receita passiva, "
+              + "o saldo informado não é maior que o atual ou a data é futura")
+  @ApiResponse(responseCode = "404", description = "Conta ou categoria não encontrada")
+  ResponseEntity<LancamentoFinanceiroResponse> lancarRendimento(
+      @UsuarioLogado UUID usuarioId, @Valid @RequestBody LancarRendimentoRequest request);
 
   @Operation(
       summary = "Listar lançamentos",

@@ -26,6 +26,7 @@ import br.com.financeiro.api.orcamento.dto.PrevistoRealizadoResponse.Bloco;
 import br.com.financeiro.api.orcamento.dto.PrevistoRealizadoResponse.Grupo;
 import br.com.financeiro.api.orcamento.dto.PrevistoRealizadoResponse.Item;
 import br.com.financeiro.api.orcamento.dto.PrevistoRealizadoResponse.Valores;
+import br.com.financeiro.api.orcamento.service.AlertaDoOrcamentoService;
 import br.com.financeiro.api.orcamento.service.OrcamentoService;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -46,7 +47,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class InicioService {
 
-  private static final BigDecimal PERCENTUAL_DE_ALERTA_DO_PREVISTO = new BigDecimal("0.90");
   private static final int MESES_DA_EVOLUCAO = 6;
   private static final int LIMITE_PARA_PAGAR = 10;
   private static final int LIMITE_ULTIMOS = 5;
@@ -56,6 +56,7 @@ public class InicioService {
   private final LancamentoFinanceiroService lancamentoFinanceiroService;
   private final ContaService contaService;
   private final OrcamentoService orcamentoService;
+  private final AlertaDoOrcamentoService alertaDoOrcamentoService;
   private final Clock clock;
 
   @Transactional(readOnly = true)
@@ -81,10 +82,11 @@ public class InicioService {
         meta(PercentualDeGuardar.CINQUENTA_POR_CENTO, atual.entrou(), atual.sobrou()),
         comparativo(atual, anterior),
         orcamentoDoMes(orcamento, atual.saiu()),
-        independenciometro(atual, anterior),
+        independenciometro(
+            atual, anterior, Dinheiro.arredondar(contaService.somarSaldoInvestido(usuarioId))),
         evolucao.subList(1, evolucao.size()),
         paraPagar(usuarioId, competencia),
-        filtrarSubitens(orcamento.despesas(), InicioService::chegouAoLimiteDoAlerta),
+        categoriasNoLimite(orcamento),
         filtrarSubitens(orcamento.receitas(), InicioService::passouDoPrevisto),
         lancamentoFinanceiroService.listarUltimos(usuarioId, LIMITE_ULTIMOS),
         lancamentoFinanceiroService.sugerirLancamentoRapido(usuarioId),
@@ -163,7 +165,7 @@ public class InicioService {
   }
 
   private static Independenciometro independenciometro(
-      MesDaEvolucao atual, MesDaEvolucao anterior) {
+      MesDaEvolucao atual, MesDaEvolucao anterior, BigDecimal totalInvestido) {
     BigDecimal indice = atual.independenciometro();
     BigDecimal proximoMarco =
         MarcoDoIndependenciometro.proximo(indice)
@@ -184,7 +186,8 @@ public class InicioService {
         indice.subtract(anterior.independenciometro()),
         MarcoDoIndependenciometro.faixa(indice),
         proximoMarco,
-        falta);
+        falta,
+        totalInvestido);
   }
 
   private ParaPagar paraPagar(UUID usuarioId, YearMonth competencia) {
@@ -198,9 +201,19 @@ public class InicioService {
         pendentes.subList(0, Math.min(LIMITE_PARA_PAGAR, pendentes.size())));
   }
 
-  private static boolean chegouAoLimiteDoAlerta(Valores valores) {
-    return valores.previsto().signum() > 0
-        && valores.percentualRealizado().compareTo(PERCENTUAL_DE_ALERTA_DO_PREVISTO) >= 0;
+  private List<CategoriaComPrevisto> categoriasNoLimite(PrevistoRealizadoResponse orcamento) {
+    return alertaDoOrcamentoService.listarDoRelatorio(orcamento).alertas().stream()
+        .map(
+            alerta ->
+                new CategoriaComPrevisto(
+                    alerta.categoriaId(),
+                    alerta.nome(),
+                    alerta.grupo(),
+                    alerta.previsto(),
+                    alerta.realizado(),
+                    alerta.desvio(),
+                    alerta.percentualRealizado()))
+        .toList();
   }
 
   private static boolean passouDoPrevisto(Valores valores) {

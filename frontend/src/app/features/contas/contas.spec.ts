@@ -6,19 +6,50 @@ import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import {
   CARTAO,
+  CATEGORIAS,
   CONTAS,
+  categoria,
   conta,
   fatura,
+  lancamento,
   pagina,
   provedoresDeTeste,
 } from '../../../testing/dados-de-teste';
 import { ContaDialogo } from './components/conta-dialogo/conta-dialogo';
 import { FaturaDialogo } from './components/fatura-dialogo/fatura-dialogo';
+import { RendimentoDialogo } from './components/rendimento-dialogo/rendimento-dialogo';
 import { ImportacaoDeExtrato } from '../importar/state/importacao-de-extrato';
 import { Contas } from './pages/contas/contas';
 import { rotuloDoTipo } from './tipos-de-conta';
 
 const URL_CONTAS = '/api/contas?size=200&sort=nome';
+const URL_CATEGORIAS = '/api/categorias?ativa=true&size=500&sort=nome';
+const CAIXINHA = conta({
+  id: 'c4',
+  nome: 'Caixinha Itaú',
+  tipo: 'INVESTIMENTO',
+  saldoInicial: 14084.38,
+  saldoAtual: 15984.38,
+  variacaoDesdeSaldoInicial: 1900,
+});
+const PASSIVAS = [
+  categoria({
+    id: 'cat-passivas',
+    categoriaPaiId: null,
+    nomeCategoriaPai: null,
+    nome: 'Receitas passivas',
+    tipo: 'RECEITA',
+    fonteReceita: 'PASSIVA',
+  }),
+  categoria({
+    id: 'cat-caixinha',
+    categoriaPaiId: 'cat-passivas',
+    nomeCategoriaPai: 'Receitas passivas',
+    nome: 'Rendimento caixinha',
+    tipo: 'RECEITA',
+    fonteReceita: 'PASSIVA',
+  }),
+];
 const RESUMO = {
   patrimonio: 1580,
   porTipo: [{ tipo: 'CONTA_CORRENTE', total: 1500, quantidadeDeContas: 1 }],
@@ -81,6 +112,8 @@ describe('Contas', () => {
       expect(texto(el)).toContain('R$ 1.580,00');
       expect(texto(el)).toContain('Fecha dia 5 · vence dia 12');
       expect(texto(el)).toContain('− R$ 20,00 desde o saldo inicial');
+      const variacoes = [...el.querySelectorAll('.cartao .aux.num span')].map((s) => s.className);
+      expect(variacoes).toContain('des');
       expect(texto(el)).not.toContain('Antiga');
 
       fixture.componentInstance['mostrarInativas'].set(true);
@@ -112,6 +145,24 @@ describe('Contas', () => {
       expect(importacao.contaSugerida()).toBe(CONTAS[0].id);
       expect(acoesDe(CONTAS[1]).map((a) => a.label)).not.toContain('Importar extrato');
       importacao.registrarConclusao();
+      await recarregar();
+    });
+
+    it('atualiza o saldo da conta de investimento pelo cartão e pelo menu', async () => {
+      await abrir([...CONTAS, CAIXINHA]);
+      const tela = fixture.componentInstance;
+      const el = fixture.nativeElement as HTMLElement;
+      expect(texto(el)).toContain('Rendeu? Atualize pelo saldo do banco.');
+      expect(acoesDe(CONTAS[0]).map((a) => a.label)).not.toContain('Atualizar saldo');
+
+      const atualizar = acoesDe(CAIXINHA).find((a) => a.label === 'Atualizar saldo')!;
+      atualizar.command!({});
+      expect(tela['investimentoEmAtualizacao']()).toEqual(CAIXINHA);
+      TestBed.tick();
+      http.expectOne(URL_CATEGORIAS).flush(pagina(PASSIVAS));
+
+      tela['aoLancarRendimento']();
+      expect(tela['investimentoEmAtualizacao']()).toBeNull();
       await recarregar();
     });
 
@@ -242,6 +293,7 @@ describe('Contas', () => {
       expect(tela['opcoesDePagamento']().map((o) => o.value)).toEqual(['c1', 'c2']);
       expect(tela['contaPagamentoId']()).toBe('c1');
       expect(texto(fixture.nativeElement)).toContain('Fechada');
+      expect(fixture.nativeElement.querySelector('.total').className).toContain('des');
 
       tela['iniciarPagamento']();
       tela['contaPagamentoId'].set('c2');
@@ -292,6 +344,91 @@ describe('Contas', () => {
         .flush(null, { status: 500, statusText: 'x' });
       await fixture.whenStable();
       expect(fixture.componentInstance['pendentes']()).toEqual([]);
+    });
+  });
+
+  describe('atualizar saldo do investimento', () => {
+    let fixture: ComponentFixture<RendimentoDialogo>;
+
+    async function abrir(categorias = [...CATEGORIAS, ...PASSIVAS]) {
+      fixture = TestBed.createComponent(RendimentoDialogo);
+      fixture.componentRef.setInput('conta', CAIXINHA);
+      TestBed.tick();
+      http.expectOne(URL_CATEGORIAS).flush(pagina(categorias));
+      await fixture.whenStable();
+      return fixture.componentInstance;
+    }
+
+    it('mostra o rendimento e lança com a categoria Rendimento caixinha', async () => {
+      const tela = await abrir();
+      const lancado = vi.fn();
+      tela.lancado.subscribe(lancado);
+      expect(tela['opcoesDeCategoria']().map((o) => o.value)).toEqual([
+        'cat-passivas',
+        'cat-caixinha',
+      ]);
+      expect(tela['categoriaId']()).toBe('cat-caixinha');
+      expect(tela['podeLancar']()).toBe(false);
+
+      tela['saldoInformado'].set(16104.93);
+      await fixture.whenStable();
+      expect(texto(document.body)).toContain('Rendimento a lançar + R$ 120,55');
+      expect(tela['podeLancar']()).toBe(true);
+
+      tela['lancar']();
+      const pedido = http.expectOne('/api/lancamentos-financeiros/rendimentos');
+      expect(pedido.request.body).toEqual({
+        contaId: 'c4',
+        categoriaId: 'cat-caixinha',
+        saldoInformado: 16104.93,
+        data: '2026-11-15',
+      });
+      pedido.flush(lancamento({ tipo: 'RECEITA', valor: 120.55 }));
+      expect(lancado).toHaveBeenCalled();
+      expect(tela['salvando']()).toBe(false);
+    });
+
+    it('não lança quando o saldo é menor ou igual e avisa quando a API recusa', async () => {
+      const tela = await abrir(PASSIVAS.slice(0, 1));
+      expect(tela['categoriaId']()).toBe('cat-passivas');
+
+      tela['saldoInformado'].set(15000);
+      await fixture.whenStable();
+      expect(texto(document.body)).toContain('registre uma transferência');
+      tela['lancar']();
+
+      tela['saldoInformado'].set(15984.38);
+      await fixture.whenStable();
+      expect(texto(document.body)).toContain('Não há rendimento para lançar');
+      tela['lancar']();
+      http.expectNone('/api/lancamentos-financeiros/rendimentos');
+
+      const avisos = vi.spyOn(TestBed.inject(MessageService), 'add');
+      tela['saldoInformado'].set(16000);
+      tela['lancar']();
+      http
+        .expectOne('/api/lancamentos-financeiros/rendimentos')
+        .flush(
+          { message: 'Escolha uma categoria de receita passiva para o rendimento.' },
+          { status: 400, statusText: 'x' },
+        );
+      expect(avisos).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: 'Escolha uma categoria de receita passiva para o rendimento.',
+        }),
+      );
+      expect(tela['salvando']()).toBe(false);
+    });
+
+    it('seleciona o saldo ao focar para substituir o valor', async () => {
+      const tela = await abrir();
+      const campo = document.createElement('input');
+      campo.value = '123';
+      document.body.appendChild(campo);
+      tela['selecionar']({ target: campo } as unknown as Event);
+      expect(campo.selectionEnd).toBe(3);
+      tela['selecionar']({ target: null } as unknown as Event);
+      campo.remove();
     });
   });
 

@@ -50,6 +50,10 @@ export class Sessao {
     return this.renovacaoEmAndamento;
   }
 
+  marcarEmailConfirmado(): void {
+    this.usuarioLogado.update((usuario) => usuario && { ...usuario, emailConfirmado: true });
+  }
+
   async restaurar(): Promise<void> {
     if (!lerRefreshToken()) {
       return;

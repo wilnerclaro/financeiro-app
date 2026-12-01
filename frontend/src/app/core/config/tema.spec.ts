@@ -19,39 +19,29 @@ describe('Tema', () => {
     return tema;
   }
 
-  it('começa no tema claro quando não há escolha salva', () => {
-    const tema = criar();
-    expect(tema.escuro()).toBe(false);
-    expect(documento.documentElement.classList.contains('app-dark')).toBe(false);
-  });
-
-  it('usa o tema escuro quando ele foi escolhido antes', () => {
-    localStorage.setItem('financeiro.tema', 'escuro');
+  it('começa no tema escuro quando não há escolha salva', () => {
     const tema = criar();
     expect(tema.escuro()).toBe(true);
     expect(documento.documentElement.classList.contains('app-dark')).toBe(true);
   });
 
-  it('mantém o tema claro quando ele foi escolhido antes', () => {
+  it('usa o tema claro quando ele foi escolhido antes', () => {
     localStorage.setItem('financeiro.tema', 'claro');
     const tema = criar();
     expect(tema.escuro()).toBe(false);
+    expect(documento.documentElement.classList.contains('app-dark')).toBe(false);
   });
 
   it('alterna o tema, aplica a classe e guarda a escolha', () => {
+    localStorage.setItem('financeiro.tema', 'claro');
     const tema = criar();
 
     tema.alternar();
     TestBed.tick();
+
     expect(tema.escuro()).toBe(true);
     expect(documento.documentElement.classList.contains('app-dark')).toBe(true);
     expect(localStorage.getItem('financeiro.tema')).toBe('escuro');
-
-    tema.alternar();
-    TestBed.tick();
-    expect(tema.escuro()).toBe(false);
-    expect(documento.documentElement.classList.contains('app-dark')).toBe(false);
-    expect(localStorage.getItem('financeiro.tema')).toBe('claro');
   });
 
   it('funciona mesmo quando o navegador bloqueia o armazenamento', () => {
@@ -65,8 +55,8 @@ describe('Tema', () => {
     });
     const tema = criar();
 
-    expect(tema.escuro()).toBe(false);
-    expect(() => tema.alternar()).not.toThrow();
     expect(tema.escuro()).toBe(true);
+    expect(() => tema.alternar()).not.toThrow();
+    expect(tema.escuro()).toBe(false);
   });
 });

@@ -50,6 +50,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USUARIO: ${MAIL_USUARIO:-}
+      MAIL_SENHA: ${MAIL_SENHA:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-nao-responda@localhost}
+      URL_DO_APP: https://${DOMINIO}
       CORS_ORIGENS: https://${DOMINIO:?defina DOMINIO no .env}
       SERVER_FORWARD_HEADERS_STRATEGY: native
       SPRINGDOC_API_DOCS_ENABLED: "false"

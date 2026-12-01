@@ -1,0 +1,61 @@
+<p-button
+  [text]="true"
+  severity="secondary"
+  size="small"
+  class="sino"
+  [ariaLabel]="rotulo()"
+  pTooltip="Avisos do orçamento"
+  tooltipPosition="bottom"
+  (onClick)="painel.toggle($event)"
+>
+  <app-icone [icone]="icones.Bell" />
+</p-button>
+@if (quantidade()) {
+  <span class="contador num" [class.acima]="estado.acimaDoPrevisto() > 0" aria-hidden="true">
+    {{ quantidade() }}
+  </span>
+}
+
+<p-popover #painel styleClass="painel-de-alertas">
+  <div class="painel" role="region" aria-label="Avisos do orçamento">
+    <header class="cabecalho">
+      <span class="titulo-secao">Orçamento de {{ estado.mes() }}</span>
+      @if (limiar()) {
+        <span class="aux">Avisa a partir de {{ limiar() }} do previsto</span>
+      }
+    </header>
+    @if (quantidade()) {
+      <ul class="alertas">
+        @for (alerta of estado.alertas(); track alerta.categoriaId) {
+          <li>
+            <a
+              class="item"
+              routerLink="/orcamento"
+              [class.acima]="alerta.nivel === 'ACIMA_DO_PREVISTO'"
+              (click)="painel.hide()"
+            >
+              <span class="marca" aria-hidden="true">
+                <app-icone
+                  [icone]="
+                    alerta.nivel === 'ACIMA_DO_PREVISTO' ? icones.CircleAlert : icones.TriangleAlert
+                  "
+                />
+              </span>
+              <span class="texto">
+                <span class="nome">{{ titulo(alerta) }}</span>
+                <span class="aux num">{{ detalhe(alerta) }}</span>
+              </span>
+              <span class="uso num">{{ uso(alerta) }}</span>
+              <span class="trilho" aria-hidden="true">
+                <span class="enchimento" [style.width.%]="largura(alerta)"></span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="vazio aux">Nenhuma categoria perto do limite. Tudo dentro do previsto.</p>
+    }
+    <a class="rodape link" routerLink="/orcamento" (click)="painel.hide()">Ver orçamento</a>
+  </div>
+</p-popover>

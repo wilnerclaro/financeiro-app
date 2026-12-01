@@ -186,11 +186,15 @@
               @for (b of barras(); track b.rotuloLongo) {
                 <div class="coluna" [title]="b.rotuloLongo + ': ' + brl(b.sobrou)">
                   <div class="trilho">
-                    <span class="meta" [style.bottom.%]="b.alturaMeta"></span>
+                    @if (linhaZero()) {
+                      <span class="zero" [style.bottom.%]="linhaZero()"></span>
+                    }
+                    <span class="linha-meta" [style.bottom.%]="b.alturaMeta"></span>
                     <span
                       class="barra-sobra crescer"
+                      [class]="b.situacao"
                       [style.animation-delay.ms]="$index * 60"
-                      [class.abaixo]="!b.atingiuMeta"
+                      [style.bottom.%]="b.base"
                       [style.height.%]="b.altura"
                     ></span>
                   </div>
@@ -199,8 +203,10 @@
               }
             </div>
             <p class="legenda aux">
-              <span class="ponto bom"></span>Atingiu a meta <span class="ponto abaixo"></span>Abaixo
-              da meta <span class="tracejado"></span>Meta: 30% do que entrou
+              <span class="ponto meta"></span>Atingiu a meta
+              <span class="ponto abaixo"></span>Sobrou, abaixo da meta
+              <span class="ponto faltou"></span>Faltou <span class="tracejado"></span>Meta: 30% do
+              que entrou
             </p>
           } @else {
             <div class="rolagem">
@@ -218,10 +224,15 @@
                   @for (b of barras(); track b.rotuloLongo) {
                     <tr>
                       <td>{{ b.rotuloLongo }}</td>
-                      <td class="n num">{{ brl(b.entrou) }}</td>
-                      <td class="n num">{{ brl(b.saiu) }}</td>
-                      <td class="n num">{{ brl(b.sobrou) }}</td>
-                      <td class="n num" [class.des]="!b.atingiuMeta">
+                      <td class="n num rec">{{ brl(b.entrou) }}</td>
+                      <td class="n num des">{{ brl(b.saiu) }}</td>
+                      <td class="n num" [class]="corDoSaldo(b.sobrou)">{{ brl(b.sobrou) }}</td>
+                      <td
+                        class="n num"
+                        [class.ok]="b.situacao === 'meta'"
+                        [class.amb]="b.situacao === 'abaixo'"
+                        [class.des]="b.situacao === 'faltou'"
+                      >
                         {{ percentual(b.percentualGuardado) }}{{ b.atingiuMeta ? '' : ' · abaixo' }}
                       </td>
                     </tr>
@@ -356,6 +367,16 @@
             <p class="delta" [class.ok]="ind.subiu" [class.aux]="!ind.subiu">
               {{ ind.comparacao }}
             </p>
+            @if (ind.totalInvestido > 0) {
+              <div class="investido">
+                <span class="aux">Total investido</span>
+                <span class="num medio">{{ brl(ind.totalInvestido) }}</span>
+              </div>
+              <p class="aux">
+                O que conta no índice é o rendimento.
+                <a routerLink="/contas" class="link">Atualizar saldo dos investimentos</a>
+              </p>
+            }
           }
         </section>
       </aside>

@@ -66,6 +66,64 @@ describe('Categorias', () => {
     expect(tela()['mostraFonte']()).toBe(true);
   });
 
+  const el = () => fixture.nativeElement as HTMLElement;
+  const chips = () =>
+    [...el().querySelectorAll<HTMLButtonElement>('.chip:not(.mais):not(.nova)')].map((c) =>
+      c.textContent!.trim(),
+    );
+  const botaoMais = () => el().querySelector<HTMLButtonElement>('.chip.mais');
+
+  it('mostra só as primeiras subcategorias do grupo e abre o resto', async () => {
+    const muitas = Array.from({ length: 12 }, (_, i) =>
+      categoria({ id: `cat-sub-${i}`, nome: `Sub ${String(i + 1).padStart(2, '0')}` }),
+    );
+    tela()['categorias'].reload();
+    TestBed.tick();
+    http.expectOne(URL).flush(pagina([CATEGORIAS[0], ...muitas]));
+    await fixture.whenStable();
+
+    expect(chips()).toHaveLength(8);
+    expect(botaoMais()!.textContent).toContain('+ 4 outras');
+    expect(botaoMais()!.getAttribute('aria-expanded')).toBe('false');
+
+    botaoMais()!.click();
+    await fixture.whenStable();
+    expect(chips()).toHaveLength(12);
+    expect(botaoMais()!.textContent).toContain('Mostrar menos');
+
+    botaoMais()!.click();
+    await fixture.whenStable();
+    expect(chips()).toHaveLength(8);
+  });
+
+  it('busca grupo ou subcategoria sem acento e sem maiúscula', async () => {
+    const buscar = async (termo: string) => {
+      tela()['busca'].set(termo);
+      await fixture.whenStable();
+    };
+
+    await buscar('ALIMENTACAO');
+    expect(chips()).toEqual(['Padaria', 'Supermercado']);
+    expect(el().querySelector('.chip.nova')).toBeNull();
+
+    await buscar('pada');
+    expect(chips()).toEqual(['Padaria']);
+    expect(texto()).toContain('1 de 2 subcategorias');
+    expect(texto()).not.toContain('Moradia');
+
+    await buscar('xyz');
+    expect(texto()).toContain('Nenhuma categoria ou subcategoria com “xyz”.');
+
+    await buscar('');
+    expect(chips()).toEqual(['Padaria', 'Supermercado', 'Conta de luz']);
+  });
+
+  it('cria subcategoria pelo atalho do grupo', () => {
+    el().querySelector<HTMLButtonElement>('[aria-label="Nova subcategoria em Moradia"]')!.click();
+    expect(tela()['dialogoAberto']()).toBe(true);
+    expect(tela()['paiId']()).toBe('cat-moradia');
+  });
+
   it('cria subcategoria pelo menu do grupo', () => {
     expect(acoesDe().map((a) => a.label)).toEqual(['Editar', 'Nova subcategoria', 'Inativar']);
     acoesDe()[1].command!({});

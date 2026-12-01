@@ -26,7 +26,7 @@ O front usa PrimeNG 22 sobre Angular 22. A decisão foi tomada em 14/11/2026, de
 | PrimeNG | 22.1.5, com `@primeuix/themes` 3 e `primeicons` |
 | Gráficos | chart.js, via `p-chart` |
 | Tema | Preset Aura com primário esmeralda (`definePreset`), ripple ligado |
-| Modo escuro | Classe `app-dark` no `html`; o claro é o padrão e o botão sol/lua troca |
+| Modo escuro | Classe `app-dark` no `html`; o escuro é o padrão e o botão sol/lua troca |
 | Rotas | `withHashLocation` e `withViewTransitions` |
 | Fonte | Inter |
 | Avisos | `p-toast` no topo central, um `MessageService` para o app todo |
@@ -81,8 +81,10 @@ O Independenciômetro usa outra escala: o verde fica mais escuro conforme a rend
 - Fixo no topo, com fundo translúcido e desfoque.
 - Marca "financeiro" com o logo; leva ao Início.
 - Menu em pílulas: Início, Lançamentos, Orçamento, Categorias, Contas. O item ativo fica preenchido com a cor primária; Orçamento continua ativo nas telas do ano e do previsto.
-- À direita: Importar extrato (contorno), botão de tema sol/lua com dica e "+ Lançar" (cheio).
-- Abaixo de 1100 px some o Importar extrato. Abaixo de 700 px o menu vira uma faixa rolável numa segunda linha.
+- À direita: Importar extrato (contorno), "+ Lançar" (cheio), sino dos avisos do orçamento e botão de tema sol/lua com dica.
+- Sino: contador das categorias de despesa do mês atual a partir de 90% do previsto, laranja quando só há categorias no limite e vermelho quando alguma passou. Abre um `p-popover` com cada categoria, o uso em barra e o link para o Orçamento. Atualiza ao trocar de tela e ao concluir uma importação.
+- Ao salvar uma despesa cuja categoria chegou ao limite ou passou do previsto no mês da competência, aparece um segundo aviso (`warn` amarelo ou `error` vermelho) com quanto resta ou quanto passou. Vem de `GET /api/orcamentos/{ano}/{mes}/alertas`.
+- Abaixo de 1320 px o Importar extrato fica só com o ícone. Abaixo de 700 px o menu vira uma faixa rolável numa segunda linha.
 
 ### Padrões comuns
 
@@ -111,7 +113,7 @@ O Independenciômetro usa outra escala: o verde fica mais escuro conforme a rend
 | Últimos lançamentos | Quatro últimos com categoria, conta e data; "Ver todos" | lista, `p-avatar` |
 | Para onde foi o dinheiro | Fatias por grupo | `p-metergroup` |
 
-Regras: a barra do mês fica verde quando a sobra é 30% ou mais do que entrou, e vermelha abaixo disso. "Lançar agora" grava e mostra o aviso com o novo saldo.
+Regras: as barras partem de uma linha zero. A barra fica verde quando a sobra é 30% ou mais do que entrou, verde claro quando sobrou abaixo disso e vermelha, descendo da linha zero, quando faltou (pedido de 26/11/2026). "Lançar agora" grava e mostra o aviso com o novo saldo.
 
 ### Lançamentos · [Figma](https://www.figma.com/design/kDe6zUxKPvxKQO7GGRB6CG?node-id=17-13)
 
@@ -195,7 +197,7 @@ A conta conciliada com o previsto não soma nas saídas: só marca o previsto co
 
 - [ ] Angular 22 e PrimeNG 22 com tema Aura em verde esmeralda
 - [ ] Chave Community configurada; nenhum selo "Invalid PrimeUI License"
-- [ ] Tema claro padrão e sol/lua trocando tudo, inclusive gráficos
+- [ ] Tema escuro padrão e sol/lua trocando tudo, inclusive gráficos
 - [ ] Receita sempre azul e despesa sempre vermelha, nos dois temas
 - [ ] Escala do orçamento igual em todas as telas
 - [ ] Menu com os cinco destinos e item ativo destacado

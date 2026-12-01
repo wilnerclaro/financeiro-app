@@ -63,6 +63,27 @@ p {
   cursor: pointer;
 }
 
+.chip.mais,
+.chip.nova {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  color: var(--p-text-muted-color);
+  font-weight: 500;
+}
+
+.chip.mais {
+  background: var(--p-content-hover-background);
+}
+
+.chip.nova {
+  border-style: dashed;
+}
+
+.chip:hover {
+  border-color: var(--p-text-muted-color);
+}
+
 .chip.inativa {
   border-style: dashed;
   color: var(--p-text-muted-color);
@@ -71,6 +92,33 @@ p {
 .chip:focus-visible {
   outline: 2px solid var(--p-primary-color);
   outline-offset: 2px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+}
+
+.busca {
+  flex: 1;
+  max-width: 340px;
+}
+
+.busca input {
+  width: 100%;
+}
+
+.nada {
+  padding: var(--e2) 0;
+}
+
+@media (max-width: 600px) {
+  .busca {
+    max-width: none;
+  }
 }
 
 .dialogo {

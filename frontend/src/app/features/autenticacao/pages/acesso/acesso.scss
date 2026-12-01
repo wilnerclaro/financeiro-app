@@ -239,6 +239,20 @@ label {
   text-decoration-color: color-mix(in srgb, var(--p-text-color) 35%, transparent);
 }
 
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.esqueci {
+  align-self: flex-end;
+  font-size: 13px;
+}
+
 .trocar {
   text-align: center;
   font-size: 14px;

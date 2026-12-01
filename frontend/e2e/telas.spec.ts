@@ -33,6 +33,56 @@ test('lança uma despesa escolhendo categoria e subcategoria', async ({ page, is
   ]);
 });
 
+test('avisa quando a despesa passa do previsto e mostra no sino', async ({ page, isMobile }) => {
+  await simularApiDoApp(page);
+  await entrar(page);
+  const sino = page.getByRole('button', { name: /Avisos do orçamento/ });
+  await expect(sino).toHaveAccessibleName('Avisos do orçamento, nenhum agora');
+
+  await page.route('**/api/orcamentos/*/*/alertas', (r) =>
+    r.fulfill({
+      json: {
+        ano: 2026,
+        mes: 11,
+        percentualDeAlerta: 0.9,
+        alertas: [
+          {
+            categoriaId: 'mercado',
+            nome: 'Supermercado',
+            grupo: 'Alimentação',
+            nivel: 'ACIMA_DO_PREVISTO',
+            previsto: 1000,
+            realizado: 1045,
+            desvio: 45,
+            percentualRealizado: 1.045,
+          },
+        ],
+      },
+    }),
+  );
+  const abrir = isMobile
+    ? page
+        .getByRole('navigation', { name: 'Atalhos do celular' })
+        .getByRole('link', { name: 'Novo lançamento' })
+    : page.getByRole('banner').getByRole('button', { name: 'Novo lançamento' });
+  await abrir.click();
+  await page.getByLabel('Valor').click();
+  await page.keyboard.type('105,00');
+  await page.getByRole('combobox', { name: 'Categoria', exact: true }).click();
+  await page.getByRole('option', { name: /Alimentação/ }).click();
+  await page.getByRole('combobox', { name: 'Subcategoria', exact: true }).click();
+  await page.getByRole('option', { name: 'Supermercado' }).click();
+  await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+
+  await expect(page.getByText('Supermercado passou do previsto')).toBeVisible();
+  await expect(sino).toHaveAccessibleName(/1 categoria perto ou acima do previsto/);
+  await sino.click();
+  const painel = page.getByRole('region', { name: 'Avisos do orçamento' });
+  await expect(painel).toContainText('104,5%');
+  await painel.getByRole('link', { name: /Supermercado passou do previsto/ }).click();
+  await expect(page).toHaveURL(/\/orcamento$/);
+});
+
 test('paga a fatura do cartão pela tela de contas', async ({ page }) => {
   const api = await simularApiDoApp(page);
   await entrar(page);
@@ -45,6 +95,27 @@ test('paga a fatura do cartão pela tela de contas', async ({ page }) => {
   await expect(page.getByRole('dialog').getByText('Paga', { exact: true })).toBeVisible();
   expect(api.faturasPagas).toEqual([
     { contaId: 'c3', ano: 2026, mes: 11, contaPagamentoId: 'c1', dataPagamento: '2026-11-15' },
+  ]);
+});
+
+test('atualiza o saldo da caixinha e lança o rendimento', async ({ page }) => {
+  const api = await simularApiDoApp(page);
+  await entrar(page);
+  await expect(page.getByText('Total investido')).toBeVisible();
+  await page.getByRole('link', { name: 'Atualizar saldo dos investimentos' }).click();
+  await expect(page).toHaveURL(/\/contas$/);
+  await page.getByRole('button', { name: 'Atualizar saldo' }).click();
+
+  const dialogo = page.getByRole('dialog');
+  await dialogo.getByLabel('Saldo no banco').click();
+  await page.keyboard.type('16104,93');
+  await expect(dialogo.getByRole('status')).toContainText('+ R$ 120,55');
+  await expect(dialogo).toContainText('Rendimento caixinha');
+  await dialogo.getByRole('button', { name: 'Lançar rendimento' }).click();
+
+  await expect(page.getByText('Rendimento lançado')).toBeVisible();
+  expect(api.rendimentosLancados).toEqual([
+    { contaId: 'c4', categoriaId: 'rendimento', saldoInformado: 16104.93, data: '2026-11-15' },
   ]);
 });
 

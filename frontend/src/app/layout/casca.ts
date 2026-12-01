@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   ChartLine,
   ChartPie,
@@ -16,10 +17,14 @@ import {
 } from 'lucide';
 import { Button } from 'primeng/button';
 import { Tooltip } from 'primeng/tooltip';
+import { filter } from 'rxjs';
 import { Sessao } from '../core/auth/sessao';
 import { Tema } from '../core/config/tema';
+import { AvisoDeConfirmacao } from '../features/autenticacao/components/aviso-de-confirmacao/aviso-de-confirmacao';
 import { ImportarExtrato } from '../features/importar/components/importar-extrato/importar-extrato';
 import { ImportacaoDeExtrato } from '../features/importar/state/importacao-de-extrato';
+import { SinoDeAlertas } from '../features/orcamento/components/sino-de-alertas/sino-de-alertas';
+import { AlertasDoOrcamento } from '../features/orcamento/state/alertas-do-orcamento';
 import { Icone } from '../shared/components/icone/icone';
 
 interface ItemDoMenu {
@@ -38,7 +43,17 @@ const MENU: ItemDoMenu[] = [
 
 @Component({
   selector: 'app-casca',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Button, Tooltip, Icone, ImportarExtrato],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    AvisoDeConfirmacao,
+    Button,
+    Tooltip,
+    Icone,
+    ImportarExtrato,
+    SinoDeAlertas,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './casca.html',
   styleUrl: './casca.scss',
@@ -59,6 +74,21 @@ export class Casca {
     MENU[4],
   ];
   protected readonly nomeDoUsuario = computed(() => this.sessao.usuario()?.nome ?? '');
+
+  constructor() {
+    const alertas = inject(AlertasDoOrcamento);
+    this.router.events
+      .pipe(
+        filter((evento) => evento instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => alertas.recarregar());
+    effect(() => {
+      if (this.importacao.concluidas()) {
+        alertas.recarregar();
+      }
+    });
+  }
 
   protected sair(): void {
     this.sessao.sair();

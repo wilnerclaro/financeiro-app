@@ -1,6 +1,8 @@
 import { Provider } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import {
+  AlertaDoOrcamento,
+  AlertasDoOrcamento,
   Categoria,
   Conta,
   Fatura,
@@ -192,6 +194,7 @@ export function inicio(dados: Partial<Inicio> = {}): Inicio {
       faixa: 0.2,
       proximoMarco: 0.3,
       faltaParaProximoMarco: 440,
+      totalInvestido: 15984.38,
     },
     evolucao: [
       {
@@ -493,4 +496,22 @@ export function fatura(dados: Partial<Fatura> = {}): Fatura {
     ],
     ...dados,
   };
+}
+
+export function alerta(dados: Partial<AlertaDoOrcamento> = {}): AlertaDoOrcamento {
+  return {
+    categoriaId: 'cat-mercado',
+    nome: 'Supermercado',
+    grupo: 'Alimentação',
+    nivel: 'ACIMA_DO_PREVISTO',
+    previsto: 1000,
+    realizado: 1045,
+    desvio: 45,
+    percentualRealizado: 1.045,
+    ...dados,
+  };
+}
+
+export function alertas(lista: AlertaDoOrcamento[], mes = 11): AlertasDoOrcamento {
+  return { ano: 2026, mes, percentualDeAlerta: 0.9, alertas: lista };
 }

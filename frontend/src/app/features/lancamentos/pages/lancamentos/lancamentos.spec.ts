@@ -102,6 +102,12 @@ describe('Lancamentos', () => {
     expect(texto()).toContain('compra em 02/11');
     expect(texto()).toContain('Banco Azul → Carteira');
     expect(tela()['totais']()).toEqual({ receitas: 8000, despesas: 400, saldo: 7600 });
+    const totais = [...el().querySelectorAll('.totais .num')].map((p) => p.className);
+    expect(totais).toEqual([
+      expect.stringContaining('rec'),
+      expect.stringContaining('des'),
+      expect.stringContaining('ok'),
+    ]);
   });
 
   it('filtra por situação, tipo e busca sem acento', async () => {

@@ -74,6 +74,51 @@ class OrcamentoIntegracaoTest extends IntegracaoTest {
   }
 
   @Test
+  @DisplayName(
+      "avisa a categoria a partir de 90% do previsto e quando passa, só com o que foi pago")
+  void alertas() throws Exception {
+    UUID padaria = categoriaPadrao(usuario, "Padaria");
+    UUID aluguel = criarCategoria(usuario, "Aluguel", "DESPESA", null);
+    definir(
+            2026,
+            6,
+            item(supermercado, "1000.00"),
+            item(restaurante, "500.00"),
+            item(padaria, "200.00"),
+            item(aluguel, "2000.00"))
+        .andExpect(status().isOk());
+
+    pagar(supermercado, "DESPESA", "1050.00", HOJE);
+    pagar(restaurante, "DESPESA", "450.00", HOJE);
+    pagar(padaria, "DESPESA", "179.98", HOJE);
+    pagar(salarios, "RECEITA", "9000.00", HOJE);
+    criarLancamentoEm(usuario, banco, aluguel, "DESPESA", "2000.00", HOJE, HOJE, null)
+        .andExpect(status().isCreated());
+
+    consultar(URL + "/2026/6/alertas", usuario)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.ano").value(2026))
+        .andExpect(jsonPath("$.mes").value(6))
+        .andExpect(jsonPath("$.percentualDeAlerta").value(0.9))
+        .andExpect(jsonPath("$.alertas.length()").value(2))
+        .andExpect(jsonPath("$.alertas[0].nome").value("Supermercado"))
+        .andExpect(jsonPath("$.alertas[0].grupo").value("Alimentação"))
+        .andExpect(jsonPath("$.alertas[0].nivel").value("ACIMA_DO_PREVISTO"))
+        .andExpect(jsonPath("$.alertas[0].desvio").value(50.00))
+        .andExpect(jsonPath("$.alertas[0].percentualRealizado").value(1.05))
+        .andExpect(jsonPath("$.alertas[1].nome").value("Restaurante"))
+        .andExpect(jsonPath("$.alertas[1].nivel").value("NO_LIMITE"))
+        .andExpect(jsonPath("$.alertas[1].previsto").value(500.00))
+        .andExpect(jsonPath("$.alertas[1].realizado").value(450.00))
+        .andExpect(jsonPath("$.alertas[1].percentualRealizado").value(0.9));
+
+    consultar(URL + "/2026/7/alertas", usuario)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.alertas").isEmpty());
+    consultar(URL + "/2026/13/alertas", usuario).andExpect(status().isBadRequest());
+  }
+
+  @Test
   @DisplayName("definir de novo substitui o valor do mês")
   void substitui() throws Exception {
     definir(2026, 6, item(supermercado, "1000.00")).andExpect(status().isOk());
