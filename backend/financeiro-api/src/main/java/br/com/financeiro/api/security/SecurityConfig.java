@@ -26,7 +26,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties({JwtPropriedades.class, GooglePropriedades.class})
+@EnableConfigurationProperties({
+  JwtPropriedades.class,
+  GooglePropriedades.class,
+  LimitesDeTentativasPropriedades.class
+})
 public class SecurityConfig implements WebMvcConfigurer {
 
   private static final String[] ROTAS_PUBLICAS = {
@@ -35,6 +39,9 @@ public class SecurityConfig implements WebMvcConfigurer {
     "/api/auth/refresh",
     "/api/auth/google",
     "/api/auth/configuracao",
+    "/api/auth/esqueci-senha",
+    "/api/auth/redefinir-senha",
+    "/api/auth/confirmar-email",
     "/actuator/health",
     "/actuator/info",
     "/v3/api-docs/**",

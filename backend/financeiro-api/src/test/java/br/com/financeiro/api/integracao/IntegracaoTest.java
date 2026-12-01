@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.com.financeiro.api.TestcontainersConfiguration;
+import br.com.financeiro.api.common.email.MensagemDeEmail;
 import br.com.financeiro.api.common.exception.NaoAutenticadoException;
 import br.com.financeiro.api.security.GooglePropriedades;
 import br.com.financeiro.api.security.IdentidadeGoogle;
@@ -28,18 +29,31 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest(properties = {IntegracaoTest.SEGREDO_JWT_DE_TESTE, IntegracaoTest.GOOGLE_DE_TESTE})
+@SpringBootTest(
+    properties = {
+      IntegracaoTest.SEGREDO_JWT_DE_TESTE,
+      IntegracaoTest.GOOGLE_DE_TESTE,
+      IntegracaoTest.LOGIN_POR_IP_SEM_LIMITE,
+      IntegracaoTest.CADASTRO_POR_IP_SEM_LIMITE,
+      IntegracaoTest.GOOGLE_POR_IP_SEM_LIMITE,
+      IntegracaoTest.RENOVACAO_POR_IP_SEM_LIMITE,
+      IntegracaoTest.ESQUECI_SENHA_POR_IP_SEM_LIMITE,
+      IntegracaoTest.REDEFINICAO_POR_IP_SEM_LIMITE,
+      IntegracaoTest.CONFIRMACAO_POR_IP_SEM_LIMITE
+    })
 @AutoConfigureMockMvc
 @Import({
   TestcontainersConfiguration.class,
   IntegracaoTest.RelogioFixo.class,
-  IntegracaoTest.GoogleSimulado.class
+  IntegracaoTest.GoogleSimulado.class,
+  IntegracaoTest.CaixaDeEmails.class
 })
 abstract class IntegracaoTest {
 
@@ -47,6 +61,30 @@ abstract class IntegracaoTest {
       "app.jwt.segredo=segredo-apenas-para-testes-com-mais-de-32-bytes";
 
   static final String GOOGLE_DE_TESTE = "app.google.client-id=client-id-de-teste";
+
+  static final String LOGIN_POR_IP_SEM_LIMITE = "app.tentativas.login-por-ip.maximo=1000000";
+
+  static final String CADASTRO_POR_IP_SEM_LIMITE = "app.tentativas.cadastro-por-ip.maximo=1000000";
+
+  static final String GOOGLE_POR_IP_SEM_LIMITE = "app.tentativas.google-por-ip.maximo=1000000";
+
+  static final String RENOVACAO_POR_IP_SEM_LIMITE =
+      "app.tentativas.renovacao-por-ip.maximo=1000000";
+
+  static final String ESQUECI_SENHA_POR_IP_SEM_LIMITE =
+      "app.tentativas.esqueci-senha-por-ip.maximo=1000000";
+
+  static final String REDEFINICAO_POR_IP_SEM_LIMITE =
+      "app.tentativas.redefinicao-por-ip.maximo=1000000";
+
+  static final String CONFIRMACAO_POR_IP_SEM_LIMITE =
+      "app.tentativas.confirmacao-por-ip.maximo=1000000";
+
+  static final String ASSUNTO_CONFIRMACAO = "Confirme seu e-mail";
+
+  static final String ASSUNTO_NOVA_SENHA = "Crie uma nova senha";
+
+  static final Map<String, MensagemDeEmail> EMAILS_ENVIADOS = new ConcurrentHashMap<>();
 
   static final Map<String, IdentidadeGoogle> TOKENS_GOOGLE = new ConcurrentHashMap<>();
 
@@ -88,6 +126,38 @@ abstract class IntegracaoTest {
         }
       };
     }
+  }
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class CaixaDeEmails {
+
+    @EventListener
+    void guardar(MensagemDeEmail mensagem) {
+      EMAILS_ENVIADOS.put(chaveDoEmail(mensagem.para(), mensagem.assunto()), mensagem);
+    }
+  }
+
+  private static String chaveDoEmail(String para, String assunto) {
+    return assunto + " para " + para;
+  }
+
+  protected static MensagemDeEmail emailRecebido(String para, String assunto) {
+    return EMAILS_ENVIADOS.get(chaveDoEmail(para, assunto));
+  }
+
+  protected static String tokenDoLink(MensagemDeEmail email) {
+    String marcador = "#token=";
+    String texto = email.texto();
+    int inicio = texto.indexOf(marcador) + marcador.length();
+    int fim = texto.indexOf('\n', inicio);
+    return texto.substring(inicio, fim).trim();
+  }
+
+  protected ResultActions confirmarEmail(String token) throws Exception {
+    return mockMvc.perform(
+        post("/api/auth/confirmar-email")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"token\":\"%s\"}".formatted(token)));
   }
 
   protected Sessao criarUsuario() throws Exception {

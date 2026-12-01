@@ -2,6 +2,7 @@ export interface UsuarioResponse {
   id: string;
   nome: string;
   email: string;
+  emailConfirmado: boolean;
 }
 
 export interface LoginRequest {

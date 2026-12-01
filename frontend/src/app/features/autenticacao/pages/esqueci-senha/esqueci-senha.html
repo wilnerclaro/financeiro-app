@@ -1,0 +1,107 @@
+<div class="tela">
+  <main class="lado-form">
+    <div class="barra-topo">
+      <a routerLink="/login" class="marca">
+        <span class="logo"
+          ><app-icone [icone]="icones.ChartLine" [tamanho]="18" [traco]="2"
+        /></span>
+        financeiro
+      </a>
+      <p-button
+        [text]="true"
+        severity="secondary"
+        size="small"
+        [ariaLabel]="tema.escuro() ? 'Usar tema claro' : 'Usar tema escuro'"
+        (onClick)="tema.alternar()"
+      >
+        <app-icone [icone]="tema.escuro() ? icones.Sun : icones.Moon" />
+      </p-button>
+    </div>
+
+    <section class="form-caixa" aria-labelledby="titulo-esqueci">
+      @if (emailEnviado(); as email) {
+        <header>
+          <h1 id="titulo-esqueci">Confira seu e-mail</h1>
+          <p class="aux">
+            Se existir uma conta com <strong>{{ email }}</strong>, enviamos um link para criar uma
+            nova senha. Ele vale por 30 minutos.
+          </p>
+        </header>
+        <p-message severity="info" role="status">
+          <span class="mensagem-erro">
+            <app-icone [icone]="icones.MailCheck" />
+            <span>
+              Não chegou em alguns minutos? Veja a caixa de spam ou
+              <button type="button" class="link" (click)="pedirDeNovo()">peça de novo</button>.
+            </span>
+          </span>
+        </p-message>
+      } @else {
+        <header>
+          <h1 id="titulo-esqueci">Esqueceu a senha?</h1>
+          <p class="aux">
+            Informe o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.
+          </p>
+        </header>
+
+        <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+          @if (erro(); as erro) {
+            <p-message severity="error" role="alert">
+              <span class="mensagem-erro">
+                <app-icone [icone]="icones.CircleAlert" />
+                <span>{{ erro }}</span>
+              </span>
+            </p-message>
+          }
+
+          <div class="campo">
+            <label for="email">E-mail</label>
+            <input
+              pInputText
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              placeholder="voce@email.com"
+              [invalid]="!!mensagemDoEmail()"
+              [attr.aria-describedby]="mensagemDoEmail() ? 'email-erro' : null"
+              fluid
+            />
+            @if (mensagemDoEmail(); as mensagem) {
+              <p-message id="email-erro" severity="error" size="small" variant="simple">
+                {{ mensagem }}
+              </p-message>
+            }
+          </div>
+
+          <p-button
+            type="submit"
+            styleClass="acao-principal"
+            [fluid]="true"
+            [loading]="enviando()"
+            [disabled]="enviando()"
+          >
+            @if (enviando()) {
+              <span>Enviando…</span>
+            } @else {
+              <span>Enviar link</span>
+              <app-icone [icone]="icones.ArrowRight" />
+            }
+          </p-button>
+        </form>
+      }
+
+      <p class="trocar">
+        Lembrou a senha?
+        <a routerLink="/login" class="link">Entrar</a>
+      </p>
+    </section>
+
+    <p class="rodape aux">
+      <app-icone [icone]="icones.ShieldCheck" [tamanho]="14" />
+      Seus dados ficam só com você e sua família. Nada é vendido ou compartilhado.
+    </p>
+  </main>
+
+  <app-painel-acesso class="lado-visual" />
+</div>

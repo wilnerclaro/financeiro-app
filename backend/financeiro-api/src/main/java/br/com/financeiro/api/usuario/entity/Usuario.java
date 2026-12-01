@@ -44,6 +44,9 @@ public class Usuario {
   @Column(nullable = false)
   private Boolean ativo;
 
+  @Column(name = "email_confirmado_em")
+  private OffsetDateTime emailConfirmadoEm;
+
   @CreationTimestamp
   @Column(name = "criado_em", nullable = false, updatable = false)
   private OffsetDateTime criadoEm;

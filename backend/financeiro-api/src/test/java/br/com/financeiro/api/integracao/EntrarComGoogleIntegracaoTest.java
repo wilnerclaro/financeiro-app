@@ -55,9 +55,11 @@ class EntrarComGoogleIntegracaoTest extends IntegracaoTest {
   }
 
   @Test
-  @DisplayName("e-mail que já tem conta com senha é ligado ao Google, e a senha continua valendo")
+  @DisplayName("e-mail confirmado que já tem conta com senha é ligado ao Google, e a senha vale")
   void ligaContaExistente() throws Exception {
     Sessao cadastrado = criarUsuario();
+    confirmarEmail(tokenDoLink(emailRecebido(cadastrado.email(), ASSUNTO_CONFIRMACAO)))
+        .andExpect(status().isNoContent());
     String token =
         tokenGoogle(UUID.randomUUID().toString(), cadastrado.email().toUpperCase(), "Outro nome");
 
@@ -67,6 +69,21 @@ class EntrarComGoogleIntegracaoTest extends IntegracaoTest {
     consultar("/api/auth/eu", peloGoogle).andExpect(jsonPath("$.nome").value("Usuário de teste"));
     publico("/api/auth/login", corpoLogin(cadastrado.email(), SENHA_PADRAO))
         .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("e-mail não confirmado ligado ao Google fica confirmado e perde a senha de antes")
+  void assumeContaNaoConfirmada() throws Exception {
+    Sessao cadastrado = criarUsuario();
+    String token = tokenGoogle(UUID.randomUUID().toString(), cadastrado.email(), "Dona do e-mail");
+
+    entrar(token)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.usuario.id").value(cadastrado.id().toString()))
+        .andExpect(jsonPath("$.usuario.emailConfirmado").value(true));
+
+    publico("/api/auth/login", corpoLogin(cadastrado.email(), SENHA_PADRAO))
+        .andExpect(status().isUnauthorized());
   }
 
   @Test

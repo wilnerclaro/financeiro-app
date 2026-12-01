@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -19,6 +21,7 @@ describe('Casca', () => {
     id: '1',
     nome: 'Ana Souza',
     email: 'ana@exemplo.com',
+    emailConfirmado: true,
   });
 
   beforeEach(async () => {
@@ -30,6 +33,8 @@ describe('Casca', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: Sessao, useValue: { usuario, sair } },
         { provide: Tema, useValue: { escuro: signal(true), alternar } },
         {

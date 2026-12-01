@@ -12,6 +12,7 @@ function token(versao: number) {
       id: 'b3c1f0a2-0000-4000-8000-000000000001',
       nome: 'Ana Souza',
       email: 'ana@exemplo.com',
+      emailConfirmado: true,
     },
   };
 }
@@ -32,6 +33,7 @@ function naoAutenticado(message: string, path: string) {
 
 export const EMAIL_JA_USADO = 'usada@exemplo.com';
 export const TOKEN_DO_GOOGLE = 'token-do-google';
+export const TOKEN_DO_EMAIL = 'codigo-do-email';
 
 const GOOGLE_SIMULADO = `
 window.google = { accounts: { id: {
@@ -112,6 +114,46 @@ export async function simularApiDeAutenticacao(page: Page): Promise<void> {
       await rota.fulfill({ json: token(++versao) });
     } else {
       await rota.fulfill(naoAutenticado('E-mail ou senha inválidos.', '/api/auth/login'));
+    }
+  });
+
+  await page.route('**/api/auth/esqueci-senha', (rota) => rota.fulfill({ status: 204 }));
+
+  await page.route('**/api/auth/redefinir-senha', async (rota) => {
+    const { token: codigo } = rota.request().postDataJSON() as { token: string };
+    if (codigo === TOKEN_DO_EMAIL) {
+      await rota.fulfill({ status: 204 });
+    } else {
+      await rota.fulfill({
+        status: 400,
+        json: {
+          timestamp: '2026-11-14T10:00:00-03:00',
+          status: 400,
+          error: 'Bad Request',
+          message: 'Este link para criar uma nova senha é inválido ou já expirou. Peça um novo.',
+          path: '/api/auth/redefinir-senha',
+          fieldErrors: [],
+        },
+      });
+    }
+  });
+
+  await page.route('**/api/auth/confirmar-email', async (rota) => {
+    const { token: codigo } = rota.request().postDataJSON() as { token: string };
+    if (codigo === TOKEN_DO_EMAIL) {
+      await rota.fulfill({ status: 204 });
+    } else {
+      await rota.fulfill({
+        status: 400,
+        json: {
+          timestamp: '2026-11-14T10:00:00-03:00',
+          status: 400,
+          error: 'Bad Request',
+          message: 'Este link de confirmação é inválido ou já expirou. Peça um novo dentro do app.',
+          path: '/api/auth/confirmar-email',
+          fieldErrors: [],
+        },
+      });
     }
   });
 

@@ -27,6 +27,22 @@ spring:
         jdbc:
           time_zone: UTC
 
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USUARIO:}
+    password: ${MAIL_SENHA:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -43,6 +59,41 @@ app:
     url-chaves: https://www.googleapis.com/oauth2/v3/certs
   cors:
     origens-permitidas: ${CORS_ORIGENS:http://localhost:4200}
+  tentativas:
+    login-por-email:
+      maximo: 5
+      janela: 15m
+    login-por-ip:
+      maximo: 30
+      janela: 15m
+    cadastro-por-ip:
+      maximo: 20
+      janela: 1h
+    google-por-ip:
+      maximo: 30
+      janela: 15m
+    renovacao-por-ip:
+      maximo: 30
+      janela: 15m
+    esqueci-senha-por-email:
+      maximo: 3
+      janela: 1h
+    esqueci-senha-por-ip:
+      maximo: 10
+      janela: 1h
+    redefinicao-por-ip:
+      maximo: 10
+      janela: 15m
+    confirmacao-por-ip:
+      maximo: 10
+      janela: 15m
+    reenvio-de-confirmacao-por-usuario:
+      maximo: 3
+      janela: 1h
+  email:
+    remetente: ${EMAIL_REMETENTE:financeiro <nao-responda@localhost>}
+    url-do-app: ${URL_DO_APP:http://localhost:4200}
+    servidor: ${MAIL_HOST:}
 
 server:
   port: 8080
@@ -56,6 +107,9 @@ springdoc:
     tags-sorter: alpha
 
 management:
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:

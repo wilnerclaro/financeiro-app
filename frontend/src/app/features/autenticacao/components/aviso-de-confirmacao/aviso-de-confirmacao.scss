@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+:host:has(p-message) {
+  margin-bottom: var(--e6);
+}
+
+.conteudo-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2) var(--e3);
+  width: 100%;
+  font-size: 14px;
+}
+
+.texto {
+  flex: 1 1 260px;
+}
+
+.erro {
+  display: block;
+  margin-top: var(--e1);
+  color: var(--des);
+}
