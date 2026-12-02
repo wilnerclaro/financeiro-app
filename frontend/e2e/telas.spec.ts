@@ -119,6 +119,58 @@ test('atualiza o saldo da caixinha e lança o rendimento', async ({ page }) => {
   ]);
 });
 
+test('edita o previsto por grupo, com busca, Enter, só com valor e cópia do mês anterior', async ({
+  page,
+}) => {
+  await simularApiDoApp(page);
+  const gravados: unknown[] = [];
+  const copias: unknown[] = [];
+  await page.route('**/api/orcamentos/2026/11', async (rota) => {
+    if (rota.request().method() === 'PUT') {
+      gravados.push(rota.request().postDataJSON());
+    }
+    await rota.fallback();
+  });
+  await page.route('**/api/orcamentos/2026/10/copiar', async (rota) => {
+    copias.push(rota.request().postDataJSON());
+    await rota.fulfill({ json: { meses: [{ competencia: '2026-11', gravadas: 1, mantidas: 1 }] } });
+  });
+  await entrar(page);
+  await page.goto('/orcamento/previsto');
+
+  const alimentacao = page.getByRole('button', { name: /^Alimentação/ });
+  await expect(alimentacao).toHaveAttribute('aria-expanded', 'false');
+  await expect(alimentacao).toContainText('1 de 2 com valor');
+  await expect(page.getByLabel('Padaria, previsto')).toHaveCount(0);
+
+  await alimentacao.click();
+  const mercado = page.getByLabel('Supermercado, previsto');
+  const padaria = page.getByLabel('Padaria, previsto');
+  await padaria.click();
+  await page.keyboard.type('150');
+  await page.keyboard.press('Enter');
+  await expect(mercado).toBeFocused();
+  await expect(alimentacao).toContainText('R$ 1.150,00');
+  await expect(alimentacao).toContainText('2 de 2 com valor');
+  await expect(page.getByText('1 alteração')).toBeVisible();
+
+  await page.getByRole('switch', { name: 'Só com valor' }).click();
+  await page.getByRole('searchbox', { name: 'Buscar categoria' }).fill('mercado');
+  await expect(padaria).toHaveCount(0);
+  await expect(mercado).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Buscar categoria' }).fill('');
+
+  await page.getByRole('button', { name: 'Salvar previsto' }).click();
+  await expect
+    .poll(() => gravados)
+    .toEqual([{ itens: [{ categoriaId: 'padaria', valorPrevisto: 150 }] }]);
+
+  await page.getByRole('button', { name: 'Copiar de outubro' }).click();
+  await page.getByRole('button', { name: 'Copiar', exact: true }).click();
+  await expect(page.getByText('1 categoria recebeu o previsto de outubro.')).toBeVisible();
+  expect(copias).toEqual([{ meses: ['2026-11'], substituirExistentes: false }]);
+});
+
 for (const [rota, titulo] of [
   ['/', 'Resumo de novembro'],
   ['/lancar', 'Novo lançamento'],

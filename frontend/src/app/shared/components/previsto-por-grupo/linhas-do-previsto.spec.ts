@@ -1,7 +1,7 @@
-import { categoria, previstoRealizado, valores } from '../../../../../testing/dados-de-teste';
-import { linhasIniciais } from './orcamento-inicial';
+import { categoria, previstoRealizado, valores } from '../../../../testing/dados-de-teste';
+import { linhasDoPrevisto } from './linhas-do-previsto';
 
-describe('linhasIniciais', () => {
+describe('linhasDoPrevisto', () => {
   const alimentacao = categoria({
     id: 'cat-alimentacao',
     categoriaPaiId: null,
@@ -11,7 +11,7 @@ describe('linhasIniciais', () => {
 
   it('põe a subcategoria sem valor sob o grupo, em ordem de nome', () => {
     const relatorio = previstoRealizado();
-    const linhas = linhasIniciais(
+    const linhas = linhasDoPrevisto(
       [
         categoria({ id: 'cat-padaria', nome: 'Padaria' }),
         categoria(),
@@ -35,7 +35,7 @@ describe('linhasIniciais', () => {
 
   it('mantém categoria inativa com valor sem permitir edição', () => {
     const relatorio = previstoRealizado();
-    const linhas = linhasIniciais([], relatorio, 'DESPESA');
+    const linhas = linhasDoPrevisto([], relatorio, 'DESPESA');
 
     expect(linhas.find((l) => l.id === 'cat-mercado')).toMatchObject({
       sub: true,
@@ -45,7 +45,7 @@ describe('linhasIniciais', () => {
   });
 
   it('mostra o caminho da subcategoria cujo grupo não está na lista', () => {
-    const linhas = linhasIniciais(
+    const linhas = linhasDoPrevisto(
       [
         categoria({
           id: 'cat-bonus',
@@ -76,7 +76,7 @@ describe('linhasIniciais', () => {
   it('usa os valores do relatório para receita', () => {
     const relatorio = previstoRealizado();
     relatorio.receitas.grupos[0].subitens[0].valores = valores(8000, 0);
-    const linhas = linhasIniciais([], relatorio, 'RECEITA');
+    const linhas = linhasDoPrevisto([], relatorio, 'RECEITA');
 
     expect(linhas.map((l) => [l.nome, l.previsto])).toEqual([
       ['Receitas ativas', 8000],
