@@ -37,6 +37,7 @@ export interface LancamentoRequest {
   dataVencimento: string | null;
   dataPagamento: string | null;
   observacao: string | null;
+  parcelas?: number;
 }
 
 export interface FiltroLancamentos {

@@ -120,3 +120,16 @@ fieldset {
     width: 100%;
   }
 }
+
+.forma-de-pagamento {
+  margin-top: var(--e2);
+}
+
+.forma-de-pagamento ::ng-deep .p-selectbutton {
+  display: flex;
+  width: 100%;
+}
+
+.forma-de-pagamento ::ng-deep .p-togglebutton {
+  flex: 1;
+}

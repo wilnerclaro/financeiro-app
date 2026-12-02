@@ -39,7 +39,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -55,6 +57,7 @@ public class LancamentoFinanceiroService {
 
   private static final int DIAS_DAS_CATEGORIAS_MAIS_USADAS = 90;
   private static final int LIMITE_DE_CATEGORIAS_MAIS_USADAS = 6;
+  private static final int TAMANHO_DA_DESCRICAO = 180;
 
   private final LancamentoFinanceiroRepository lancamentoFinanceiroRepository;
   private final UsuarioService usuarioService;
@@ -72,6 +75,11 @@ public class LancamentoFinanceiroService {
     LancamentoFinanceiro lancamentoFinanceiro = new LancamentoFinanceiro();
     lancamentoFinanceiro.setUsuario(usuario);
     preencher(lancamentoFinanceiro, DadosDoLancamento.de(request), usuarioId);
+
+    int parcelas = Objects.requireNonNullElse(request.parcelas(), 1);
+    if (parcelas > 1) {
+      return lancarParcelas(lancamentoFinanceiro, parcelas);
+    }
 
     movimentarSaldoSePago(lancamentoFinanceiro);
 
@@ -369,6 +377,56 @@ public class LancamentoFinanceiroService {
             ? StatusLancamentoFinanceiro.PAGO
             : StatusLancamentoFinanceiro.PENDENTE);
     lancamentoFinanceiro.setObservacao(dados.observacao());
+  }
+
+  private LancamentoFinanceiroResponse lancarParcelas(LancamentoFinanceiro compra, int parcelas) {
+    validarParcelamento(compra);
+    List<BigDecimal> valores = Dinheiro.dividirEmParcelas(compra.getValor(), parcelas);
+    if (valores.getLast().signum() == 0) {
+      throw new BusinessException(
+          "O valor é pequeno demais para dividir em %d parcelas.".formatted(parcelas));
+    }
+
+    List<LancamentoFinanceiro> lancamentos = new ArrayList<>();
+    for (int numero = 1; numero <= parcelas; numero++) {
+      LocalDate vencimento = compra.getDataVencimento().plusMonths(numero - 1L);
+      lancamentos.add(
+          LancamentoFinanceiro.builder()
+              .usuario(compra.getUsuario())
+              .conta(compra.getConta())
+              .categoria(compra.getCategoria())
+              .descricao(descricaoDaParcela(compra.getDescricao(), numero, parcelas))
+              .tipo(compra.getTipo())
+              .valor(valores.get(numero - 1))
+              .dataCompetencia(vencimento)
+              .dataVencimento(vencimento)
+              .dataCompra(compra.getDataCompra())
+              .status(StatusLancamentoFinanceiro.PENDENTE)
+              .observacao(compra.getObservacao())
+              .build());
+    }
+
+    return paraResponse(lancamentoFinanceiroRepository.saveAllAndFlush(lancamentos).getFirst());
+  }
+
+  private static void validarParcelamento(LancamentoFinanceiro compra) {
+    if (!compra.getConta().ehCartaoDeCredito()) {
+      throw new BusinessException("Só compra no cartão de crédito pode ser parcelada.");
+    }
+    if (!TipoLancamentoFinanceiro.DESPESA.equals(compra.getTipo())) {
+      throw new BusinessException("Só despesa pode ser parcelada.");
+    }
+    if (compra.getDataPagamento() != null) {
+      throw new BusinessException(
+          "Compra parcelada fica pendente: cada parcela é paga com a fatura dela.");
+    }
+  }
+
+  private static String descricaoDaParcela(String descricao, int numero, int parcelas) {
+    String sufixo = " (%d/%d)".formatted(numero, parcelas);
+    int limite = TAMANHO_DA_DESCRICAO - sufixo.length();
+    String base = descricao.length() > limite ? descricao.substring(0, limite).strip() : descricao;
+    return base + sufixo;
   }
 
   private void movimentarSaldoSePago(LancamentoFinanceiro lancamento) {

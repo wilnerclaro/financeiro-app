@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entrar, simularApiDoApp } from './api-simulada-app';
+import { CONTAS, entrar, simularApiDoApp } from './api-simulada-app';
 
 test('lança uma despesa escolhendo categoria e subcategoria', async ({ page, isMobile }) => {
   const api = await simularApiDoApp(page);
@@ -30,6 +30,47 @@ test('lança uma despesa escolhendo categoria e subcategoria', async ({ page, is
       valor: 45.9,
       dataPagamento: '2026-11-15',
     }),
+  ]);
+});
+
+test('parcela no crédito a compra da conta com cartão ligado', async ({ page }) => {
+  const api = await simularApiDoApp(page);
+  const nubank = { ...CONTAS[0], id: 'nubank', nome: 'Nubank' };
+  const cartaoNubank = {
+    ...CONTAS[1],
+    id: 'cartao-nubank',
+    nome: 'Cartão Nubank',
+    diaFechamento: 23,
+    diaVencimento: 1,
+    contaPagamentoId: 'nubank',
+  };
+  const contas = [cartaoNubank, ...CONTAS, nubank];
+  await page.route('**/api/contas?**', (r) =>
+    r.fulfill({
+      json: {
+        content: contas,
+        page: { size: 200, number: 0, totalElements: contas.length, totalPages: 1 },
+      },
+    }),
+  );
+  await entrar(page);
+  await page.goto('/lancar');
+
+  await page.getByLabel('Valor').fill('1.200,00');
+  await page.getByRole('combobox', { name: 'Categoria', exact: true }).click();
+  await page.getByRole('option', { name: /Alimentação/ }).click();
+  await page.getByRole('combobox', { name: 'Conta', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'Cartão Nubank' })).toHaveCount(0);
+  await page.getByRole('option', { name: 'Nubank', exact: true }).click();
+  await page.getByRole('button', { name: 'Crédito', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Parcelas' }).click();
+  await page.getByRole('option', { name: /^10x de R\$\s120,00$/ }).click();
+  await expect(page.getByText('Uma parcela em cada fatura')).toBeVisible();
+  await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+
+  await expect(page.getByText('Lançamento salvo')).toBeVisible();
+  expect(api.lancamentosCriados).toEqual([
+    expect.objectContaining({ contaId: 'cartao-nubank', dataPagamento: null, parcelas: 10 }),
   ]);
 });
 

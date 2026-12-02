@@ -176,7 +176,8 @@ public class ImportacaoExtratoService {
               transacao.data(),
               null,
               null,
-              "Importado de fatura " + extrato.formato()),
+              "Importado de fatura " + extrato.formato(),
+              null),
           extrato.vencimentoDaFatura());
     }
     return lancamentoService.criar(
@@ -190,7 +191,8 @@ public class ImportacaoExtratoService {
             transacao.data(),
             transacao.data(),
             transacao.data(),
-            "Importado de extrato " + extrato.formato()));
+            "Importado de extrato " + extrato.formato(),
+            null));
   }
 
   private Conta destino(UUID usuarioId, Conta escolhida, ExtratoLido extrato) {

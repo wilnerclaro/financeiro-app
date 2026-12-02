@@ -9,6 +9,7 @@ import {
   CATEGORIAS,
   CONTAS,
   categoria,
+  conta,
   inicio,
   lancamento,
   pagina,
@@ -431,6 +432,157 @@ describe('Lancar', () => {
 
     expect(tela()['grupoId']()).toBe('cat-moradia');
     expect(tela()['subcategoriaId']()).toBeNull();
+  });
+
+  describe('com cartão ligado à conta do banco', () => {
+    const NUBANK = conta({ id: 'c4', nome: 'Nubank' });
+    const CARTAO_NUBANK = conta({
+      id: 'c5',
+      nome: 'Cartão Nubank',
+      tipo: 'CARTAO_CREDITO',
+      saldoInicial: 0,
+      saldoAtual: 0,
+      diaFechamento: 23,
+      diaVencimento: 1,
+      contaPagamentoId: 'c4',
+    });
+    const COM_CARTAO_LIGADO = [CARTAO_NUBANK, ...CONTAS, NUBANK];
+
+    async function carregar(contaSugerida = 'c4', id?: string): Promise<void> {
+      criar(id);
+      http.expectOne('/api/contas?ativa=true&size=200&sort=nome').flush(pagina(COM_CARTAO_LIGADO));
+      http.expectOne('/api/categorias?ativa=true&size=500&sort=nome').flush(pagina(CATEGORIAS));
+      if (!id) {
+        const sugestao = inicio();
+        http.expectOne('/api/dashboard-financeiro/inicio').flush({
+          ...sugestao,
+          lancamentoRapido: { ...sugestao.lancamentoRapido!, contaId: contaSugerida },
+        });
+        await fixture.whenStable();
+      }
+    }
+
+    it('esconde o cartão ligado e pergunta se a despesa foi no débito ou no crédito', async () => {
+      await carregar();
+      await fixture.whenStable();
+
+      expect(
+        tela()
+          ['opcoesDeConta']()
+          .map((o) => o.label),
+      ).not.toContain('Cartão Nubank');
+      expect(
+        tela()
+          ['opcoesDeConta']()
+          .map((o) => o.label),
+      ).toContain('Cartão Roxo');
+      expect(texto()).toContain('Débito');
+      expect(texto()).toContain('Já paguei');
+      expect(el().querySelector('#parcelas')).toBeNull();
+
+      tela()['escolherTipo']('RECEITA');
+      await fixture.whenStable();
+      expect(
+        tela()
+          ['opcoesDeConta']()
+          .map((o) => o.label),
+      ).toContain('Cartão Nubank');
+      expect(texto()).not.toContain('Débito');
+
+      tela()['escolherTipo']('TRANSFERENCIA');
+      tela()['escolherConta']('c2');
+      await fixture.whenStable();
+      expect(
+        tela()
+          ['opcoesDeDestino']()
+          .map((o) => o.label),
+      ).toContain('Cartão Nubank');
+    });
+
+    it('no crédito parcela a compra no cartão ligado', async () => {
+      await carregar();
+      const avisos = vi.spyOn(TestBed.inject(MessageService), 'add');
+      tela()['valor'].set(100);
+      escolherCategoria('cat-alimentacao', 'cat-mercado');
+      tela()['formaDePagamento'].set('CREDITO');
+      await fixture.whenStable();
+      expect(texto()).toContain('Data da compra');
+      expect(texto()).toContain('Entra na fatura do cartão');
+      expect(tela()['opcoesDeParcelas']()[0].label).toBe('À vista (1x)');
+      expect(tela()['opcoesDeParcelas']()[2].label.replace(/\s/g, ' ')).toBe('3x de R$ 33,33');
+      expect(tela()['opcoesDeParcelas']()).toHaveLength(24);
+
+      tela()['parcelas'].set(3);
+      await fixture.whenStable();
+      expect(texto()).toContain('Uma parcela em cada fatura');
+      expect(texto()).toContain('A 1ª fica com os centavos: R$ 33,34.');
+      tela()['salvar'](false);
+
+      const pedido = http.expectOne('/api/lancamentos-financeiros');
+      expect(pedido.request.body).toEqual(
+        expect.objectContaining({ contaId: 'c5', dataPagamento: null, parcelas: 3 }),
+      );
+      pedido.flush(lancamento({ contaId: 'c5' }));
+      expect(avisos).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: expect.stringMatching(/^Supermercado · R\$\s100,00 em 3x$/),
+        }),
+      );
+    });
+
+    it('parcela igual não fala de centavos e o lançar outro volta para à vista', async () => {
+      await carregar('c5');
+      expect(tela()['contaId']()).toBe('c4');
+      expect(tela()['formaDePagamento']()).toBe('CREDITO');
+      tela()['valor'].set(90);
+      escolherCategoria('cat-alimentacao', 'cat-mercado');
+      tela()['parcelas'].set(3);
+      await fixture.whenStable();
+      expect(texto()).not.toContain('centavos');
+      tela()['salvar'](true);
+
+      http.expectOne('/api/lancamentos-financeiros').flush(lancamento({ contaId: 'c5' }));
+      expect(tela()['parcelas']()).toBe(1);
+      expect(tela()['formaDePagamento']()).toBe('CREDITO');
+    });
+
+    it('no débito lança na conta do banco sem parcelas', async () => {
+      await carregar();
+      tela()['valor'].set(50);
+      escolherCategoria('cat-alimentacao', 'cat-mercado');
+      tela()['salvar'](false);
+
+      const pedido = http.expectOne('/api/lancamentos-financeiros');
+      expect(pedido.request.body.contaId).toBe('c4');
+      expect(pedido.request.body).not.toHaveProperty('parcelas');
+      pedido.flush(lancamento());
+    });
+
+    it('edita a parcela pela conta do banco no crédito, sem parcelar de novo', async () => {
+      await carregar('c4', 'l7');
+      http.expectOne('/api/lancamentos-financeiros/l7').flush(
+        lancamento({
+          id: 'l7',
+          contaId: 'c5',
+          descricao: 'Geladeira (2/10)',
+          dataCompra: '2026-11-02',
+          status: 'PENDENTE',
+          dataPagamento: null,
+        }),
+      );
+      await fixture.whenStable();
+
+      expect(tela()['contaId']()).toBe('c4');
+      expect(tela()['formaDePagamento']()).toBe('CREDITO');
+      expect(el().querySelector('#parcelas')).toBeNull();
+      expect(texto()).toContain('Entra na fatura do cartão');
+      tela()['salvar'](false);
+
+      const pedido = http.expectOne('/api/lancamentos-financeiros/l7');
+      expect(pedido.request.body.contaId).toBe('c5');
+      expect(pedido.request.body).not.toHaveProperty('parcelas');
+      pedido.flush(lancamento());
+    });
   });
 
   it('mostra erro quando não consegue abrir e tenta de novo', async () => {

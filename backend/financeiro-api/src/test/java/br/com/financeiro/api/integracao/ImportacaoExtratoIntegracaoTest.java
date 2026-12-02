@@ -297,6 +297,43 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
   }
 
   @Test
+  void deveReconhecerNaFaturaAParcelaLancadaAntes() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID cartao = criarCartao(usuario, "Cartão Inter", 10, 20);
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    LocalDate diaDaCompra = LocalDate.of(2026, 3, 12);
+    criarCompraParcelada(usuario, cartao, categoria, "DESPESA", "200.00", diaDaCompra, 4, null)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.dataVencimento").value("2026-04-20"));
+
+    enviar(
+            usuario,
+            cartao,
+            "fatura-junho.pdf",
+            faturaInter(
+                "20/06/2026",
+                "12 de mar. 2026 LOJA EXEMPLO (Parcela 03 de 04) - R$ 50,00",
+                "12 de mar. 2026 OUTRA LOJA (Parcela 01 de 02) - R$ 50,00"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(true))
+        .andExpect(jsonPath("$.itens[1].possivelDuplicado").value(false));
+    enviar(
+            usuario,
+            cartao,
+            "fatura-julho.pdf",
+            faturaInter("20/07/2026", "12 de mar. 2026 LOJA EXEMPLO (Parcela 04 de 04) - R$ 50,00"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(true));
+    enviar(
+            usuario,
+            cartao,
+            "fatura-agosto.pdf",
+            faturaInter("20/08/2026", "12 de mar. 2026 LOJA EXEMPLO (Parcela 04 de 04) - R$ 50,00"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(false));
+  }
+
+  @Test
   void deveLevarFaturaAoCartaoLigadoEExtratoAContaQuePagaOCartao() throws Exception {
     Sessao usuario = criarUsuario();
     UUID banco =

@@ -32,7 +32,10 @@ public interface LancamentoFinanceiroApiDoc {
       description =
           "Cria uma receita ou despesa. Lançamentos pagos movimentam o saldo da conta. Em "
               + "cartão de crédito, dataCompetencia é a data da compra: a API calcula o "
-              + "vencimento da fatura e usa esse mês como competência.")
+              + "vencimento da fatura e usa esse mês como competência. Com parcelas de 2 a 24, "
+              + "a compra no cartão vira uma despesa pendente em cada fatura seguinte, com "
+              + "\"(n/total)\" na descrição; os centavos que sobram da divisão ficam na primeira "
+              + "parcela e a resposta traz a primeira parcela.")
   @ApiResponse(responseCode = "201", description = "Lançamento criado com sucesso")
   @ApiResponse(
       responseCode = "400",
