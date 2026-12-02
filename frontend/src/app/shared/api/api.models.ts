@@ -87,6 +87,12 @@ export interface Conta {
   ativa: boolean;
   diaFechamento: number | null;
   diaVencimento: number | null;
+  contaPagamentoId: string | null;
+}
+
+export interface CartaoDaConta {
+  diaFechamento: number;
+  diaVencimento: number;
 }
 
 export interface ContaRequest {
@@ -94,6 +100,8 @@ export interface ContaRequest {
   tipo: TipoConta;
   diaFechamento: number | null;
   diaVencimento: number | null;
+  contaPagamentoId: string | null;
+  cartao: CartaoDaConta | null;
 }
 
 export interface CriarContaRequest extends ContaRequest {

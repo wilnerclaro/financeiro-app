@@ -62,6 +62,7 @@ export function conta(dados: Partial<Conta> = {}): Conta {
     ativa: true,
     diaFechamento: null,
     diaVencimento: null,
+    contaPagamentoId: null,
     ...dados,
   };
 }

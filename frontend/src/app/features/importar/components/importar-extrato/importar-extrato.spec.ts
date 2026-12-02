@@ -78,7 +78,15 @@ describe('Importar extrato', () => {
     expect(req.request.body).toBeInstanceOf(FormData);
     expect(req.request.body.get('contaId')).toBe(contaId);
     expect(req.request.headers.has('Content-Type')).toBe(false);
-    req.flush({ formato: 'OFX', banco: null, vencimentoDaFatura, moeda: 'BRL', itens });
+    req.flush({
+      formato: 'OFX',
+      banco: null,
+      vencimentoDaFatura,
+      contaId,
+      nomeConta: contaId === 'c3' ? 'Cartão Roxo' : 'Banco Azul',
+      moeda: 'BRL',
+      itens,
+    });
   }
 
   it('só busca contas e categorias quando o modal abre', async () => {
@@ -309,6 +317,9 @@ describe('Importar extrato', () => {
     http.expectOne('/api/importacoes/revisar').flush({
       formato: 'PDF',
       banco: 'Itaú',
+      vencimentoDaFatura: null,
+      contaId: 'c1',
+      nomeConta: 'Banco Azul',
       moeda: 'BRL',
       itens: [ITEM, { ...ITEM, identificador: 'fit2', possivelDuplicado: true }],
     });

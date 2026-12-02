@@ -15,11 +15,13 @@ public interface ContaMapper {
   @Mapping(target = "saldoAtual", ignore = true)
   @Mapping(target = "ativa", ignore = true)
   @Mapping(target = "versao", ignore = true)
+  @Mapping(target = "contaPagamento", ignore = true)
   @Mapping(target = "criadoEm", ignore = true)
   @Mapping(target = "atualizadoEm", ignore = true)
   Conta paraEntity(CriarContaRequest request);
 
   @Mapping(target = "usuarioId", source = "usuario.id")
+  @Mapping(target = "contaPagamentoId", source = "contaPagamento.id")
   @Mapping(
       target = "variacaoDesdeSaldoInicial",
       expression = "java(conta.getSaldoAtual().subtract(conta.getSaldoInicial()))")

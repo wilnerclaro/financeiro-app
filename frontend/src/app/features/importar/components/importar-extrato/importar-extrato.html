@@ -99,8 +99,8 @@
                   </ng-template>
                 </p-select>
                 <p class="aux">
-                  Extrato vai na conta corrente ou poupança; fatura, no cartão de crédito. Nada é
-                  lançado antes da sua confirmação.
+                  Escolha a conta do banco: o extrato entra nela e a fatura, no cartão ligado a ela.
+                  Nada é lançado antes da sua confirmação.
                 </p>
               </div>
             </div>
@@ -138,7 +138,7 @@
           <div>
             <h3 id="revisar-titulo" class="titulo-secao">Revise antes de importar</h3>
             <p class="aux">
-              {{ arquivo()?.name }}{{ banco() ? ' · ' + banco() : '' }} · {{ nomeConta() }} ·
+              {{ arquivo()?.name }}{{ banco() ? ' · ' + banco() : '' }} · {{ nomeDestino() }} ·
               {{ linhas().length }} transação(ões)
             </p>
             @if (vencimentoDaFatura(); as vencimento) {
@@ -278,7 +278,7 @@
         <div class="pronto" aria-live="polite">
           <span class="sucesso"><app-icone [icone]="icones.Check" [tamanho]="24" /></span>
           <h3 class="titulo-secao">Importação concluída</h3>
-          <p>{{ resultado()?.importados }} lançamento(s) importado(s) em {{ nomeConta() }}.</p>
+          <p>{{ resultado()?.importados }} lançamento(s) importado(s) em {{ nomeDestino() }}.</p>
           <p class="aux">
             {{ resultado()?.ignorados }} item(ns) ignorado(s). O saldo da conta já considera o que
             entrou.

@@ -219,8 +219,8 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
             jsonPath("$.message")
                 .value(
                     "Este arquivo é a fatura do cartão Inter, e Banco não é um cartão. Cadastre"
-                        + " o cartão em Contas, com o tipo Cartão de crédito, e escolha-o como"
-                        + " destino."));
+                        + " o cartão em Contas: edite a conta do banco e marque que ela tem"
+                        + " cartão de crédito."));
     UUID cartao = criarCartao(usuario, "Cartão Inter", 10, 20);
     UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
     LocalDate diaDaPadaria = LocalDate.of(2026, 6, 5);
@@ -294,6 +294,58 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.itens[0].jaImportado").value(false))
         .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(false));
+  }
+
+  @Test
+  void deveLevarFaturaAoCartaoLigadoEExtratoAContaQuePagaOCartao() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID banco =
+        idDe(
+            postar(
+                    usuario,
+                    "/api/contas",
+                    """
+                    {"nome":"Inter","tipo":"CONTA_CORRENTE","saldoInicial":100,
+                     "cartao":{"diaFechamento":10,"diaVencimento":20}}
+                    """)
+                .andExpect(status().isCreated()));
+    String cartoes =
+        consultar("/api/contas?tipo=CARTAO_CREDITO", usuario)
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    UUID cartao = UUID.fromString(JsonPath.read(cartoes, "$.content[0].id"));
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    byte[] fatura = faturaInter("20/06/2026", "05 de jun. 2026 PADARIA EXEMPLO - R$ 30,00");
+
+    String json =
+        enviar(usuario, banco, "fatura.pdf", fatura)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.contaId").value(cartao.toString()))
+            .andExpect(jsonPath("$.nomeConta").value("Cartão Inter"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String compra = JsonPath.read(json, "$.itens[0].identificador");
+    confirmarArquivo(usuario, banco, fatura, "[" + selecao(compra, categoria) + "]")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(1));
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=6", usuario)
+        .andExpect(jsonPath("$.total").value(30.0));
+    assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("100");
+
+    String extrato = documento(transacao("001", "-15"));
+    revisar(usuario, cartao, extrato)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.contaId").value(banco.toString()))
+        .andExpect(jsonPath("$.nomeConta").value("Inter"));
+    confirmar(
+            usuario,
+            cartao,
+            extrato,
+            "[" + selecao(identificador(usuario, cartao, extrato, 0), categoria) + "]")
+        .andExpect(status().isOk());
+    assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("85");
   }
 
   private static byte[] faturaInter(String vencimento, String... movimentos) {

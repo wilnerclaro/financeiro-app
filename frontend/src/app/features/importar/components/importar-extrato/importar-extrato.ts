@@ -126,9 +126,7 @@ export class ImportarExtrato {
   protected readonly opcoesContas = computed(() =>
     this.contas().map((c) => ({ label: c.nome, value: c.id, tipo: rotuloDoTipo(c.tipo) })),
   );
-  protected readonly nomeConta = computed(
-    () => this.contas().find((c) => c.id === this.contaId())?.nome ?? '',
-  );
+  protected readonly nomeDestino = signal('');
   private readonly categorias = computed(() => {
     const todas = [...(valorDe(this.dados)?.categorias ?? []), ...this.categoriasCriadas()];
     return [...new Map(todas.map((c) => [c.id, c])).values()];
@@ -222,6 +220,7 @@ export class ImportarExtrato {
           );
           this.banco.set(revisao.banco);
           this.vencimentoDaFatura.set(revisao.vencimentoDaFatura);
+          this.nomeDestino.set(revisao.nomeConta);
           this.etapa.set('revisar');
         },
         error: (erro: unknown) => this.erro.set(mensagemDoErro(erro)),
@@ -340,6 +339,7 @@ export class ImportarExtrato {
     this.linhas.set([]);
     this.banco.set(null);
     this.vencimentoDaFatura.set(null);
+    this.nomeDestino.set('');
     this.resultado.set(null);
     this.recolhidas.set(new Set());
     this.categoriasCriadas.set([]);

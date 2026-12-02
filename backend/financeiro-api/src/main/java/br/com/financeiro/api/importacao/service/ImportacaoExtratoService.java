@@ -66,10 +66,12 @@ public class ImportacaoExtratoService {
   private final ObjectMapper objectMapper;
 
   @Transactional(readOnly = true)
-  public RevisaoExtratoResponse revisar(UUID usuarioId, UUID contaId, MultipartFile arquivo) {
-    Conta conta = contaService.buscarContaAtiva(contaId, usuarioId);
+  public RevisaoExtratoResponse revisar(
+      UUID usuarioId, UUID contaEscolhidaId, MultipartFile arquivo) {
+    Conta escolhida = contaService.buscarContaAtiva(contaEscolhidaId, usuarioId);
     ExtratoLido extrato = ler(arquivo);
-    validarDestino(usuarioId, conta, extrato);
+    Conta conta = destino(usuarioId, escolhida, extrato);
+    UUID contaId = conta.getId();
     List<TransacaoLida> transacoes = extrato.transacoes();
     Set<String> jaImportados = new HashSet<>();
     Map<String, Integer> semPar = lancamentosDaConta(usuarioId, contaId, extrato);
@@ -98,15 +100,22 @@ public class ImportacaoExtratoService {
               transacao.motivo()));
     }
     return new RevisaoExtratoResponse(
-        extrato.formato(), extrato.banco(), extrato.vencimentoDaFatura(), itens, "BRL");
+        extrato.formato(),
+        extrato.banco(),
+        extrato.vencimentoDaFatura(),
+        contaId,
+        conta.getNome(),
+        itens,
+        "BRL");
   }
 
   @Transactional
   public ConfirmacaoImportacaoResponse confirmar(
-      UUID usuarioId, UUID contaId, MultipartFile arquivo, String selecoesJson) {
-    Conta conta = contaService.buscarContaAtiva(contaId, usuarioId);
+      UUID usuarioId, UUID contaEscolhidaId, MultipartFile arquivo, String selecoesJson) {
+    Conta escolhida = contaService.buscarContaAtiva(contaEscolhidaId, usuarioId);
     ExtratoLido extrato = ler(arquivo);
-    validarDestino(usuarioId, conta, extrato);
+    Conta conta = destino(usuarioId, escolhida, extrato);
+    UUID contaId = conta.getId();
     List<SelecaoItemExtratoRequest> selecoes = selecoes(selecoesJson);
     Map<String, TransacaoLida> porId =
         extrato.transacoes().stream()
@@ -184,6 +193,15 @@ public class ImportacaoExtratoService {
             "Importado de extrato " + extrato.formato()));
   }
 
+  private Conta destino(UUID usuarioId, Conta escolhida, ExtratoLido extrato) {
+    Conta conta =
+        extrato.ehFatura() != escolhida.ehCartaoDeCredito()
+            ? contaService.buscarContaLigada(escolhida).orElse(escolhida)
+            : escolhida;
+    validarDestino(usuarioId, conta, extrato);
+    return conta;
+  }
+
   private void validarDestino(UUID usuarioId, Conta conta, ExtratoLido extrato) {
     if (extrato.ehFatura() && conta.getTipo() != TipoConta.CARTAO_CREDITO) {
       boolean temCartao =
@@ -196,9 +214,10 @@ public class ImportacaoExtratoService {
                   extrato.banco(),
                   conta.getNome(),
                   temCartao
-                      ? "Em Conta de destino, escolha o cartão de crédito."
-                      : "Cadastre o cartão em Contas, com o tipo Cartão de crédito, e escolha-o"
-                          + " como destino."));
+                      ? "Em Conta de destino, escolha o cartão de crédito, ou ligue o cartão a"
+                          + " %s em Contas.".formatted(conta.getNome())
+                      : "Cadastre o cartão em Contas: edite a conta do banco e marque que ela"
+                          + " tem cartão de crédito."));
     }
     validarTipo(conta, extrato);
   }

@@ -38,6 +38,9 @@ rendimento pelo saldo do banco (`/api/lancamentos-financeiros/rendimentos`).
 `importacao` lê extrato de conta (OFX, CSV e PDF) e a fatura do cartão Inter em
 PDF: a fatura só entra num cartão, toda compra vai para a fatura do PDF como
 pendente (com a data da compra) e o pagamento da fatura anterior fica de fora.
+Cartão pode ser ligado a uma conta corrente ou poupança (`conta_pagamento_id`,
+V22, um cartão ativo por conta): nasce junto com a conta, aparece dentro dela e
+recebe a fatura importada pela conta.
 
 No front: Entrar e Criar conta (com Google), casca do app, tema e as telas do
 protótipo (`docs/frontend/prototipo-primeng22.md`) ligadas à API: Início,

@@ -24,6 +24,7 @@ export const CONTAS = [
     ativa: true,
     diaFechamento: null,
     diaVencimento: null,
+    contaPagamentoId: null,
   },
   {
     id: 'c3',
@@ -35,6 +36,7 @@ export const CONTAS = [
     ativa: true,
     diaFechamento: 5,
     diaVencimento: 12,
+    contaPagamentoId: null,
   },
   {
     id: 'c4',
@@ -46,6 +48,7 @@ export const CONTAS = [
     ativa: true,
     diaFechamento: null,
     diaVencimento: null,
+    contaPagamentoId: null,
   },
 ];
 

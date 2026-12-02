@@ -1,11 +1,14 @@
 package br.com.financeiro.api.conta.dto;
 
 import br.com.financeiro.api.conta.enums.TipoConta;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.UUID;
 
 public record AtualizarContaRequest(
     @NotBlank(message = "O nome da conta é obrigatório.")
@@ -17,4 +20,15 @@ public record AtualizarContaRequest(
         Integer diaFechamento,
     @Min(value = 1, message = "O dia de vencimento deve estar entre 1 e 28.")
         @Max(value = 28, message = "O dia de vencimento deve estar entre 1 e 28.")
-        Integer diaVencimento) {}
+        Integer diaVencimento,
+    @Schema(
+            description =
+                "Só para cartão de crédito: conta corrente ou poupança do mesmo banco, que paga"
+                    + " a fatura. Nulo deixa o cartão solto.")
+        UUID contaPagamentoId,
+    @Schema(
+            description =
+                "Só para conta corrente ou poupança: cria o cartão ligado, ou muda os dias do"
+                    + " cartão que já está ligado. Nulo mantém o cartão como está.")
+        @Valid
+        CartaoDaContaRequest cartao) {}
