@@ -103,9 +103,14 @@ describe('Importar extrato', () => {
     responderRevisao([ITEM], 'c9');
   });
 
-  it('sugere a conta bancária antes do cartão', async () => {
+  it('sugere a conta bancária antes do cartão e mostra o tipo de cada conta', async () => {
     await abrir([CONTAS[2], CONTAS[0]]);
     expect(tela()['contaId']()).toBe('c1');
+    expect(
+      tela()
+        ['opcoesContas']()
+        .map((o) => o.tipo),
+    ).toEqual(['Cartão de crédito', 'Conta corrente']);
   });
 
   it('sugere o cartão quando ele é a única conta que recebe importação', async () => {

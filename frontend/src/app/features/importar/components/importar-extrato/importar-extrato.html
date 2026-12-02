@@ -92,7 +92,12 @@
                   placeholder="Escolha a conta"
                   appendTo="body"
                   fluid
-                />
+                >
+                  <ng-template #item let-opcao>
+                    <span>{{ opcao.label }}</span>
+                    <span class="aux">&nbsp;· {{ opcao.tipo }}</span>
+                  </ng-template>
+                </p-select>
                 <p class="aux">
                   Extrato vai na conta corrente ou poupança; fatura, no cartão de crédito. Nada é
                   lançado antes da sua confirmação.

@@ -69,7 +69,7 @@ public class ImportacaoExtratoService {
   public RevisaoExtratoResponse revisar(UUID usuarioId, UUID contaId, MultipartFile arquivo) {
     Conta conta = contaService.buscarContaAtiva(contaId, usuarioId);
     ExtratoLido extrato = ler(arquivo);
-    validarTipo(conta, extrato);
+    validarDestino(usuarioId, conta, extrato);
     List<TransacaoLida> transacoes = extrato.transacoes();
     Set<String> jaImportados = new HashSet<>();
     Map<String, Integer> semPar = lancamentosDaConta(usuarioId, contaId, extrato);
@@ -106,7 +106,7 @@ public class ImportacaoExtratoService {
       UUID usuarioId, UUID contaId, MultipartFile arquivo, String selecoesJson) {
     Conta conta = contaService.buscarContaAtiva(contaId, usuarioId);
     ExtratoLido extrato = ler(arquivo);
-    validarTipo(conta, extrato);
+    validarDestino(usuarioId, conta, extrato);
     List<SelecaoItemExtratoRequest> selecoes = selecoes(selecoesJson);
     Map<String, TransacaoLida> porId =
         extrato.transacoes().stream()
@@ -184,12 +184,26 @@ public class ImportacaoExtratoService {
             "Importado de extrato " + extrato.formato()));
   }
 
-  private void validarTipo(Conta conta, ExtratoLido extrato) {
+  private void validarDestino(UUID usuarioId, Conta conta, ExtratoLido extrato) {
     if (extrato.ehFatura() && conta.getTipo() != TipoConta.CARTAO_CREDITO) {
+      boolean temCartao =
+          !contaService
+              .listar(usuarioId, TipoConta.CARTAO_CREDITO, true, Pageable.ofSize(1))
+              .isEmpty();
       throw new BusinessException(
-          "Este arquivo é uma fatura de cartão de crédito. Escolha a conta do cartão para"
-              + " importar.");
+          "Este arquivo é a fatura do cartão %s, e %s não é um cartão. %s"
+              .formatted(
+                  extrato.banco(),
+                  conta.getNome(),
+                  temCartao
+                      ? "Em Conta de destino, escolha o cartão de crédito."
+                      : "Cadastre o cartão em Contas, com o tipo Cartão de crédito, e escolha-o"
+                          + " como destino."));
     }
+    validarTipo(conta, extrato);
+  }
+
+  private void validarTipo(Conta conta, ExtratoLido extrato) {
     if (!extrato.ehFatura()
         && conta.getTipo() != TipoConta.CONTA_CORRENTE
         && conta.getTipo() != TipoConta.POUPANCA) {

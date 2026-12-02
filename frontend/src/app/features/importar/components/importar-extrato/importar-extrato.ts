@@ -33,6 +33,7 @@ import {
   CategoriaDialogo,
   NovaCategoria,
 } from '../../../categorias/components/categoria-dialogo/categoria-dialogo';
+import { rotuloDoTipo } from '../../../contas/tipos-de-conta';
 import { ImportacaoDeExtrato } from '../../state/importacao-de-extrato';
 
 interface LinhaDoExtrato extends ItemExtrato {
@@ -123,7 +124,7 @@ export class ImportarExtrato {
     return (contas.find((c) => c.tipo !== 'CARTAO_CREDITO') ?? contas[0])?.id ?? null;
   });
   protected readonly opcoesContas = computed(() =>
-    this.contas().map((c) => ({ label: c.nome, value: c.id })),
+    this.contas().map((c) => ({ label: c.nome, value: c.id, tipo: rotuloDoTipo(c.tipo) })),
   );
   protected readonly nomeConta = computed(
     () => this.contas().find((c) => c.id === this.contaId())?.nome ?? '',

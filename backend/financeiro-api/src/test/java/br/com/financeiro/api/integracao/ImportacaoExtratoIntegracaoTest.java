@@ -211,6 +211,16 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
   void deveImportarFaturaDoInterNoCartaoComTodasAsComprasNaFaturaDoPdf() throws Exception {
     Sessao usuario = criarUsuario();
     UUID banco = criarConta(usuario, "Banco", "100");
+    byte[] faturaSemCartao =
+        faturaInter("20/06/2026", "05 de jun. 2026 PADARIA EXEMPLO - R$ 1.015,90");
+    enviar(usuario, banco, "fatura.pdf", faturaSemCartao)
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.message")
+                .value(
+                    "Este arquivo é a fatura do cartão Inter, e Banco não é um cartão. Cadastre"
+                        + " o cartão em Contas, com o tipo Cartão de crédito, e escolha-o como"
+                        + " destino."));
     UUID cartao = criarCartao(usuario, "Cartão Inter", 10, 20);
     UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
     LocalDate diaDaPadaria = LocalDate.of(2026, 6, 5);
@@ -226,7 +236,7 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
 
     enviar(usuario, banco, "fatura.pdf", fatura)
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.message", containsString("fatura de cartão")));
+        .andExpect(jsonPath("$.message", containsString("Em Conta de destino, escolha o cartão")));
     String json =
         enviar(usuario, cartao, "fatura.pdf", fatura)
             .andExpect(status().isOk())
