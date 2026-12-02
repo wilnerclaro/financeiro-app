@@ -46,6 +46,37 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
   }
 
   @Test
+  void devePermitirImportarDeNovoOQueFoiCancelado() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID conta = criarConta(usuario, "Banco", "100");
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    String arquivo = documento(transacao("001", "-15.0000"));
+    String selecoes = "[" + selecao(identificador(usuario, conta, arquivo, 0), categoria) + "]";
+    confirmar(usuario, conta, arquivo, selecoes).andExpect(status().isOk());
+    String lista =
+        consultar("/api/lancamentos-financeiros", usuario)
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String cancelado = JsonPath.read(lista, "$.content[0].id");
+    remover("/api/lancamentos-financeiros/" + cancelado, usuario).andExpect(status().isNoContent());
+
+    revisar(usuario, conta, arquivo)
+        .andExpect(jsonPath("$.itens[0].jaImportado").value(false))
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(false));
+    confirmar(usuario, conta, arquivo, selecoes)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(1));
+
+    assertThat(saldoAtual(conta, usuario)).isEqualByComparingTo("85");
+    revisar(usuario, conta, arquivo).andExpect(jsonPath("$.itens[0].jaImportado").value(true));
+    consultar("/api/lancamentos-financeiros?status=PAGO", usuario)
+        .andExpect(jsonPath("$.content.length()").value(1));
+    consultar("/api/lancamentos-financeiros?status=CANCELADO", usuario)
+        .andExpect(jsonPath("$.content[0].id").value(cancelado));
+  }
+
+  @Test
   void deveReverterLoteInteiroQuandoSegundaCategoriaPertenceAOutroUsuario() throws Exception {
     Sessao usuario = criarUsuario();
     Sessao outro = criarUsuario();

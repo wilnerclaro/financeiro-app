@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -81,8 +82,10 @@ public class ImportacaoExtratoService {
     Set<String> jaImportados = new HashSet<>();
     Map<String, Integer> semPar = lancamentosDaConta(usuarioId, contaId, extrato);
     for (TransacaoLida transacao : transacoes) {
-      if (repository.existsByUsuarioIdAndContaIdAndIdentificador(
-          usuarioId, contaId, transacao.identificador())) {
+      Optional<ItemImportado> item =
+          repository.findByUsuarioIdAndContaIdAndIdentificador(
+              usuarioId, contaId, transacao.identificador());
+      if (item.isPresent() && lancamentoAtivo(usuarioId, item.get())) {
         jaImportados.add(transacao.identificador());
         consumirParecido(semPar, "", transacao);
       }
@@ -145,20 +148,25 @@ public class ImportacaoExtratoService {
     int parcelasFuturas = 0;
     for (SelecaoItemExtratoRequest selecao : selecoes) {
       TransacaoLida transacao = porId.get(selecao.identificador());
-      if (repository.existsByUsuarioIdAndContaIdAndIdentificador(
-          usuarioId, contaId, transacao.identificador())) {
+      Optional<ItemImportado> anterior =
+          repository.findByUsuarioIdAndContaIdAndIdentificador(
+              usuarioId, contaId, transacao.identificador());
+      if (anterior.isPresent() && lancamentoAtivo(usuarioId, anterior.get())) {
         continue;
       }
       LancamentoFinanceiroResponse lancamento =
           lancar(usuarioId, contaId, extrato, transacao, selecao);
-      repository.saveAndFlush(
-          ItemImportado.builder()
-              .usuarioId(usuarioId)
-              .contaId(contaId)
-              .identificador(transacao.identificador())
-              .formato(extrato.formato())
-              .lancamentoId(lancamento.id())
-              .build());
+      ItemImportado item =
+          anterior.orElseGet(
+              () ->
+                  ItemImportado.builder()
+                      .usuarioId(usuarioId)
+                      .contaId(contaId)
+                      .identificador(transacao.identificador())
+                      .build());
+      item.setFormato(extrato.formato());
+      item.setLancamentoId(lancamento.id());
+      repository.saveAndFlush(item);
       importados++;
       if (extrato.ehFatura()) {
         parcelasFuturas +=
@@ -167,6 +175,11 @@ public class ImportacaoExtratoService {
     }
     return new ConfirmacaoImportacaoResponse(
         importados, extrato.transacoes().size() - importados, parcelasFuturas);
+  }
+
+  private boolean lancamentoAtivo(UUID usuarioId, ItemImportado item) {
+    return lancamentoService.buscarPorId(item.getLancamentoId(), usuarioId).status()
+        != StatusLancamentoFinanceiro.CANCELADO;
   }
 
   private int lancarParcelasSeguintes(
