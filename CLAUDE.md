@@ -41,7 +41,8 @@ pendente (com a data da compra) e o pagamento da fatura anterior fica de fora.
 Cartão pode ser ligado a uma conta corrente ou poupança (`conta_pagamento_id`,
 V22, um cartão ativo por conta): nasce junto com a conta, aparece dentro dela e
 recebe a fatura importada pela conta. Compra no cartão pode ser parcelada (`parcelas`, 1 a
-24): uma despesa pendente em cada fatura, centavos na 1ª parcela. No Lançar, a
+24): uma despesa pendente em cada fatura, centavos na 1ª parcela. Na fatura
+importada, "Parcela X de Y" cria as parcelas seguintes que ainda não existem. No Lançar, a
 conta com cartão ligado pergunta Débito ou Crédito.
 
 No front: Entrar e Criar conta (com Google), casca do app, tema e as telas do

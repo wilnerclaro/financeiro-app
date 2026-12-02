@@ -34,6 +34,7 @@ export interface SelecaoItemExtrato {
 export interface ResultadoImportacao {
   importados: number;
   ignorados: number;
+  parcelasFuturas: number;
 }
 
 @Injectable({ providedIn: 'root' })

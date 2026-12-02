@@ -199,9 +199,12 @@ describe('Importar extrato', () => {
     expect(JSON.parse(confirmar.request.body.get('selecoes'))).toEqual([
       { identificador: 'fit1', categoriaId: 'cat-mercado' },
     ]);
-    confirmar.flush({ importados: 1, ignorados: 2 });
+    confirmar.flush({ importados: 1, ignorados: 2, parcelasFuturas: 3 });
     await fixture.whenStable();
     expect(elemento().textContent).toContain('Importação concluída');
+    expect(elemento().textContent?.replace(/\s+/g, ' ')).toContain(
+      '3 parcela(s) seguinte(s) já lançada(s) nas próximas faturas.',
+    );
     expect(importacao.concluidas()).toBe(1);
     http.expectNone('/api/lancamentos-financeiros');
     tela()['recomecar']();

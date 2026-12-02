@@ -210,6 +210,10 @@ A planilha não tem cartão. Regras decididas pelo Wilner (dezembro de 2026):
   para a 1ª parcela** (R$ 100,00 em 3x = 33,34 + 33,33 + 33,33).
 - No Previsto x Realizado **cada parcela conta no mês da fatura dela**, não a
   compra inteira no mês da compra.
+- Na importação da fatura, a linha "Parcela X de Y" cria as parcelas X+1 a Y
+  nas faturas seguintes, com o mesmo valor da linha. Não cria a parcela que já
+  existe no cartão naquele mês (mesma data da compra e valor com até R$ 0,01 de
+  diferença); a mesma folga vale para marcar a parcela como possível duplicado.
 
 ---
 

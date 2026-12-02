@@ -266,7 +266,8 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
             fatura,
             "[" + selecao(parcela, categoria) + "," + selecao(mercado, categoria) + "]")
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.importados").value(2));
+        .andExpect(jsonPath("$.importados").value(2))
+        .andExpect(jsonPath("$.parcelasFuturas").value(1));
 
     assertThat(saldoAtual(cartao, usuario)).isEqualByComparingTo("0");
     assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("100");
@@ -293,7 +294,61 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
             faturaInter("20/07/2026", "12 de mar. 2026 LOJA EXEMPLO (Parcela 05 de 05) - R$ 50,00"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.itens[0].jaImportado").value(false))
-        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(false));
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(true));
+  }
+
+  @Test
+  void deveCriarAsProximasParcelasSemRepetirAsQueJaExistem() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID cartao = criarCartao(usuario, "Cartão Inter", 10, 20);
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    byte[] julho =
+        faturaInter("20/07/2026", "12 de abr. 2026 LOJA NOVA (Parcela 03 de 04) - R$ 50,00");
+
+    String revisao =
+        enviar(usuario, cartao, "fatura-julho.pdf", julho)
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String terceira = JsonPath.read(revisao, "$.itens[0].identificador");
+    confirmarArquivo(usuario, cartao, julho, "[" + selecao(terceira, categoria) + "]")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(1))
+        .andExpect(jsonPath("$.parcelasFuturas").value(1));
+
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=8", usuario)
+        .andExpect(jsonPath("$.total").value(50.00))
+        .andExpect(jsonPath("$.lancamentos[0].descricao").value("LOJA NOVA (Parcela 04 de 04)"))
+        .andExpect(jsonPath("$.lancamentos[0].dataCompra").value("2026-04-12"))
+        .andExpect(jsonPath("$.lancamentos[0].status").value("PENDENTE"))
+        .andExpect(
+            jsonPath("$.lancamentos[0].observacao")
+                .value("Parcela criada pela importação da fatura PDF"));
+
+    byte[] junho =
+        faturaInter("20/06/2026", "12 de abr. 2026 LOJA NOVA (Parcela 02 de 04) - R$ 50,01");
+    revisao =
+        enviar(usuario, cartao, "fatura-junho.pdf", junho)
+            .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(false))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String segunda = JsonPath.read(revisao, "$.itens[0].identificador");
+    confirmarArquivo(usuario, cartao, junho, "[" + selecao(segunda, categoria) + "]")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(1))
+        .andExpect(jsonPath("$.parcelasFuturas").value(0));
+
+    enviar(
+            usuario,
+            cartao,
+            "fatura-agosto.pdf",
+            faturaInter("20/08/2026", "12 de abr. 2026 LOJA NOVA (Parcela 04 de 04) - R$ 49,99"))
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(true));
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=7", usuario)
+        .andExpect(jsonPath("$.lancamentos.length()").value(1));
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=9", usuario)
+        .andExpect(jsonPath("$.lancamentos.length()").value(0));
   }
 
   @Test

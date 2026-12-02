@@ -39,6 +39,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -54,6 +56,9 @@ public class ImportacaoExtratoService {
   static final int LIMITE_BYTES = 2 * 1024 * 1024;
   static final int LIMITE_TRANSACOES = 1000;
   private static final int FOLGA_EM_DIAS = 45;
+  private static final Pattern PARCELA =
+      Pattern.compile("parcela\\s+(\\d{1,2})\\s+de\\s+(\\d{1,2})", Pattern.CASE_INSENSITIVE);
+  private static final BigDecimal UM_CENTAVO = new BigDecimal("0.01");
 
   private final LeitorOfxService leitorOfx;
   private final TextoPdfService textoPdf;
@@ -79,14 +84,14 @@ public class ImportacaoExtratoService {
       if (repository.existsByUsuarioIdAndContaIdAndIdentificador(
           usuarioId, contaId, transacao.identificador())) {
         jaImportados.add(transacao.identificador());
-        consumir(semPar, chave(transacao));
+        consumirParecido(semPar, "", transacao);
       }
     }
     List<ItemExtratoResponse> itens = new ArrayList<>();
     for (TransacaoLida transacao : transacoes) {
       boolean jaImportado = jaImportados.contains(transacao.identificador());
       boolean possivelDuplicado =
-          !jaImportado && transacao.importavel() && consumir(semPar, chave(transacao));
+          !jaImportado && transacao.importavel() && consumirParecido(semPar, "", transacao);
       itens.add(
           new ItemExtratoResponse(
               transacao.identificador(),
@@ -137,6 +142,7 @@ public class ImportacaoExtratoService {
     }
     validarTipo(conta, extrato);
     int importados = 0;
+    int parcelasFuturas = 0;
     for (SelecaoItemExtratoRequest selecao : selecoes) {
       TransacaoLida transacao = porId.get(selecao.identificador());
       if (repository.existsByUsuarioIdAndContaIdAndIdentificador(
@@ -154,8 +160,70 @@ public class ImportacaoExtratoService {
               .lancamentoId(lancamento.id())
               .build());
       importados++;
+      if (extrato.ehFatura()) {
+        parcelasFuturas +=
+            lancarParcelasSeguintes(usuarioId, contaId, extrato, transacao, selecao.categoriaId());
+      }
     }
-    return new ConfirmacaoImportacaoResponse(importados, extrato.transacoes().size() - importados);
+    return new ConfirmacaoImportacaoResponse(
+        importados, extrato.transacoes().size() - importados, parcelasFuturas);
+  }
+
+  private int lancarParcelasSeguintes(
+      UUID usuarioId,
+      UUID contaId,
+      ExtratoLido extrato,
+      TransacaoLida transacao,
+      UUID categoriaId) {
+    Matcher parcela = PARCELA.matcher(transacao.descricao());
+    if (!parcela.find()) {
+      return 0;
+    }
+    int atual = Integer.parseInt(parcela.group(1));
+    int total = Integer.parseInt(parcela.group(2));
+    if (atual < 1 || atual >= total) {
+      return 0;
+    }
+    LocalDate vencimento = extrato.vencimentoDaFatura();
+    YearMonth primeiroMes = YearMonth.from(vencimento).plusMonths(1);
+    YearMonth ultimoMes = YearMonth.from(vencimento).plusMonths((long) total - atual);
+    Map<String, Integer> existentes =
+        contarLancamentos(
+            usuarioId,
+            contaId,
+            primeiroMes.atDay(1),
+            ultimoMes.atEndOfMonth(),
+            lancamento -> YearMonth.from(lancamento.dataCompetencia()) + "|" + chave(lancamento));
+    int criadas = 0;
+    for (int numero = atual + 1; numero <= total; numero++) {
+      LocalDate vencimentoDaParcela = vencimento.plusMonths((long) numero - atual);
+      if (consumirParecido(existentes, YearMonth.from(vencimentoDaParcela) + "|", transacao)) {
+        continue;
+      }
+      lancamentoService.lancarCompraDaFatura(
+          usuarioId,
+          new CriarLancamentoFinanceiroRequest(
+              contaId,
+              categoriaId,
+              descricaoDaParcela(transacao.descricao(), parcela, numero),
+              transacao.tipo(),
+              transacao.valor(),
+              transacao.data(),
+              null,
+              null,
+              "Parcela criada pela importação da fatura " + extrato.formato(),
+              null),
+          vencimentoDaParcela);
+      criadas++;
+    }
+    return criadas;
+  }
+
+  private static String descricaoDaParcela(String descricao, Matcher parcela, int numero) {
+    String digitos = "%0" + parcela.group(1).length() + "d";
+    return descricao.substring(0, parcela.start(1))
+        + digitos.formatted(numero)
+        + descricao.substring(parcela.end(1));
   }
 
   private LancamentoFinanceiroResponse lancar(
@@ -350,13 +418,38 @@ public class ImportacaoExtratoService {
               .orElseThrow()
               .plusDays(FOLGA_EM_DIAS);
     }
+    return contarLancamentos(usuarioId, contaId, inicio, fim, this::chave);
+  }
+
+  private Map<String, Integer> contarLancamentos(
+      UUID usuarioId,
+      UUID contaId,
+      LocalDate inicio,
+      LocalDate fim,
+      Function<LancamentoFinanceiroResponse, String> chave) {
     Map<String, Integer> contagem = new HashMap<>();
     lancamentoService
         .listar(usuarioId, null, null, contaId, null, inicio, fim, Pageable.unpaged())
         .stream()
         .filter(lancamento -> lancamento.status() != StatusLancamentoFinanceiro.CANCELADO)
-        .forEach(lancamento -> contagem.merge(chave(lancamento), 1, Integer::sum));
+        .forEach(lancamento -> contagem.merge(chave.apply(lancamento), 1, Integer::sum));
     return contagem;
+  }
+
+  private boolean consumirParecido(
+      Map<String, Integer> contagem, String prefixo, TransacaoLida transacao) {
+    if (consumir(contagem, prefixo + chave(transacao))) {
+      return true;
+    }
+    if (!PARCELA.matcher(transacao.descricao()).find()) {
+      return false;
+    }
+    String tipo = transacao.tipo().name();
+    return consumir(
+            contagem, prefixo + chave(transacao.data(), tipo, transacao.valor().add(UM_CENTAVO)))
+        || consumir(
+            contagem,
+            prefixo + chave(transacao.data(), tipo, transacao.valor().subtract(UM_CENTAVO)));
   }
 
   private boolean consumir(Map<String, Integer> contagem, String chave) {

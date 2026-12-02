@@ -279,6 +279,12 @@
           <span class="sucesso"><app-icone [icone]="icones.Check" [tamanho]="24" /></span>
           <h3 class="titulo-secao">Importação concluída</h3>
           <p>{{ resultado()?.importados }} lançamento(s) importado(s) em {{ nomeDestino() }}.</p>
+          @if (resultado()?.parcelasFuturas) {
+            <p>
+              {{ resultado()?.parcelasFuturas }} parcela(s) seguinte(s) já lançada(s) nas próximas
+              faturas.
+            </p>
+          }
           <p class="aux">
             {{ resultado()?.ignorados }} item(ns) ignorado(s). O saldo da conta já considera o que
             entrou.
