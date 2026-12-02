@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class CartaoLigadoIntegracaoTest extends IntegracaoTest {
 
   private static final String URL = "/api/contas";
-  private static final String CARTOES = URL + "?tipo=CARTAO_CREDITO";
+  private static final String CARTOES = URL + "?tipoConta=CARTAO_CREDITO";
 
   private Sessao usuario;
 

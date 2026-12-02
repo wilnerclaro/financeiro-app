@@ -310,7 +310,7 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
                     """)
                 .andExpect(status().isCreated()));
     String cartoes =
-        consultar("/api/contas?tipo=CARTAO_CREDITO", usuario)
+        consultar("/api/contas?tipoConta=CARTAO_CREDITO", usuario)
             .andReturn()
             .getResponse()
             .getContentAsString();
