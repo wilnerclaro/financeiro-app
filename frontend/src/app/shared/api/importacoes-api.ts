@@ -19,6 +19,7 @@ export interface ItemExtrato {
 export interface RevisaoExtrato {
   formato: FormatoExtrato;
   banco: string | null;
+  vencimentoDaFatura: string | null;
   itens: ItemExtrato[];
   moeda: string;
 }

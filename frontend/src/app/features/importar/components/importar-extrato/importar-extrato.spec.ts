@@ -69,12 +69,16 @@ describe('Importar extrato', () => {
     return file;
   }
 
-  function responderRevisao(itens = [ITEM], contaId = 'c1') {
+  function responderRevisao(
+    itens = [ITEM],
+    contaId = 'c1',
+    vencimentoDaFatura: string | null = null,
+  ) {
     const req = http.expectOne('/api/importacoes/revisar');
     expect(req.request.body).toBeInstanceOf(FormData);
     expect(req.request.body.get('contaId')).toBe(contaId);
     expect(req.request.headers.has('Content-Type')).toBe(false);
-    req.flush({ formato: 'OFX', banco: null, moeda: 'BRL', itens });
+    req.flush({ formato: 'OFX', banco: null, vencimentoDaFatura, moeda: 'BRL', itens });
   }
 
   it('só busca contas e categorias quando o modal abre', async () => {
@@ -85,7 +89,7 @@ describe('Importar extrato', () => {
       tela()
         ['contas']()
         .map((c) => c.id),
-    ).toEqual(['c1']);
+    ).toEqual(['c1', 'c3']);
     expect(elemento().textContent).toContain('Arraste o extrato aqui');
     expect(elemento().textContent).toContain('PDF, CSV ou OFX de até 2 MB');
   });
@@ -97,6 +101,29 @@ describe('Importar extrato', () => {
     arquivo();
     tela()['revisar']();
     responderRevisao([ITEM], 'c9');
+  });
+
+  it('sugere a conta bancária antes do cartão', async () => {
+    await abrir([CONTAS[2], CONTAS[0]]);
+    expect(tela()['contaId']()).toBe('c1');
+  });
+
+  it('sugere o cartão quando ele é a única conta que recebe importação', async () => {
+    await abrir([CONTAS[2]]);
+    expect(tela()['contaId']()).toBe('c3');
+  });
+
+  it('importa a fatura no cartão e avisa o vencimento em que as compras entram', async () => {
+    await abrir(CONTAS, 'c3');
+    expect(tela()['contaId']()).toBe('c3');
+    arquivo('fatura.pdf');
+    tela()['revisar']();
+    responderRevisao([ITEM], 'c3', '2026-12-01');
+    await fixture.whenStable();
+    expect(tela()['vencimentoDaFatura']()).toBe('2026-12-01');
+    expect(elemento().textContent).toContain('Fatura com vencimento em 01/12/2026');
+    tela()['recomecar']();
+    expect(tela()['vencimentoDaFatura']()).toBeNull();
   });
 
   it('rejeita outros formatos, arquivos vazios e maiores que 2 MB', async () => {
@@ -331,7 +358,9 @@ describe('Importar extrato', () => {
   it('oferece cadastro de conta quando não há conta bancária', async () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     await abrir([]);
-    expect(elemento().textContent).toContain('Cadastre uma conta corrente ou poupança');
+    expect(elemento().textContent).toContain(
+      'Cadastre uma conta corrente, poupança ou cartão de crédito',
+    );
     expect(elemento().querySelector('input[type=file]')).toBeNull();
     tela()['irPara']('/contas');
     expect(importacao.aberta()).toBe(false);
@@ -350,7 +379,7 @@ describe('Importar extrato', () => {
     http.expectOne(URL_CONTAS).flush(pagina(CONTAS));
     http.expectOne(URL_CATEGORIAS).flush(pagina(CATEGORIAS));
     await fixture.whenStable();
-    expect(tela()['contas']()).toHaveLength(1);
+    expect(tela()['contas']()).toHaveLength(2);
   });
 
   it('fecha e recomeça do zero na próxima abertura', async () => {

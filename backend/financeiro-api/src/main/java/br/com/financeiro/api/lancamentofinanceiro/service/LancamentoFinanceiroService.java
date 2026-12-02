@@ -79,6 +79,20 @@ public class LancamentoFinanceiroService {
   }
 
   @Transactional
+  public LancamentoFinanceiroResponse lancarCompraDaFatura(
+      UUID usuarioId, CriarLancamentoFinanceiroRequest request, LocalDate vencimentoDaFatura) {
+    Usuario usuario = usuarioService.buscar(usuarioId);
+
+    LancamentoFinanceiro lancamentoFinanceiro = new LancamentoFinanceiro();
+    lancamentoFinanceiro.setUsuario(usuario);
+    preencher(lancamentoFinanceiro, DadosDoLancamento.de(request), usuarioId);
+    lancamentoFinanceiro.setDataVencimento(vencimentoDaFatura);
+    lancamentoFinanceiro.setDataCompetencia(vencimentoDaFatura);
+
+    return paraResponse(lancamentoFinanceiroRepository.saveAndFlush(lancamentoFinanceiro));
+  }
+
+  @Transactional
   public LancamentoFinanceiroResponse lancarRendimento(
       UUID usuarioId, LancarRendimentoRequest request) {
     Usuario usuario = usuarioService.buscar(usuarioId);

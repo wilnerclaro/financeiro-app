@@ -35,6 +35,9 @@ limite a partir de 90% do previsto),
 `meta` (metas e sonhos) e `dashboardfinanceiro` (resumo mensal e tela Início
 com o Independenciômetro e o total investido). Conta de investimento lança o
 rendimento pelo saldo do banco (`/api/lancamentos-financeiros/rendimentos`).
+`importacao` lê extrato de conta (OFX, CSV e PDF) e a fatura do cartão Inter em
+PDF: a fatura só entra num cartão, toda compra vai para a fatura do PDF como
+pendente (com a data da compra) e o pagamento da fatura anterior fica de fora.
 
 No front: Entrar e Criar conta (com Google), casca do app, tema e as telas do
 protótipo (`docs/frontend/prototipo-primeng22.md`) ligadas à API: Início,

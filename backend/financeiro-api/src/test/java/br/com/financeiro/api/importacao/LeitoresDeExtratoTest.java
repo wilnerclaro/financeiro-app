@@ -9,6 +9,7 @@ import br.com.financeiro.api.importacao.dto.TransacaoLida;
 import br.com.financeiro.api.importacao.service.ConversorDeExtratoService;
 import br.com.financeiro.api.importacao.service.LeitorCsvInterService;
 import br.com.financeiro.api.importacao.service.LeitorCsvSantanderService;
+import br.com.financeiro.api.importacao.service.LeitorPdfFaturaInterService;
 import br.com.financeiro.api.importacao.service.LeitorPdfInterService;
 import br.com.financeiro.api.importacao.service.LeitorPdfItauService;
 import br.com.financeiro.api.importacao.service.LeitorPdfSantanderService;
@@ -34,6 +35,8 @@ class LeitoresDeExtratoTest {
   private final LeitorPdfItauService itau = new LeitorPdfItauService(conversor);
   private final LeitorPdfSantanderService santanderPdf = new LeitorPdfSantanderService(conversor);
   private final LeitorPdfInterService interPdf = new LeitorPdfInterService(conversor);
+  private final LeitorPdfFaturaInterService faturaInter =
+      new LeitorPdfFaturaInterService(conversor);
   private final LeitorCsvSantanderService santanderCsv = new LeitorCsvSantanderService(tabela);
   private final LeitorCsvInterService interCsv = new LeitorCsvInterService(tabela);
 
@@ -277,5 +280,112 @@ class LeitoresDeExtratoTest {
     assertThat(interPdf.reconhece(List.of("Banco Exemplo"))).isFalse();
     assertThatThrownBy(() -> interPdf.ler(List.of("9 de Brumário de 2026 Saldo do dia: R$ 1,00")))
         .isInstanceOf(BusinessException.class);
+  }
+
+  @Test
+  void leFaturaDoCartaoInterComParcelasPagamentoECreditos() {
+    List<String> linhas =
+        List.of(
+            "Resumo da fatura",
+            "Data de Vencimento",
+            "Este é o valor que você precisa pagar nesse mês 20/06/2026",
+            "Parcelamento Total Parcelamento Total",
+            "1 + 2 de R$ 1.310,22 R$ 3.930,66 1 + 8 de R$ 567,03 R$ 5.103,27",
+            "Despesas da fatura",
+            "CARTÃO 1234****5678",
+            "Data Movimentação Beneficiário Valor",
+            "03 de jun. 2026 PAGAMENTO ON LINE - + R$ 2.368,32",
+            "12 de mar. 2026 LOJA EXEMPLO (Parcela 04 de 04) - R$ 54,66",
+            "Total CARTÃO 1234****5678 R$ 54,66",
+            "CARTÃO 8765****4321",
+            "05 de jun. 2026 OPENAI *ASSINATURA - R$ 1.114,69",
+            "Valor e símbolo da moeda de origem: 20,00 USD",
+            "Cotação do dólar americano: R$ 5,7347",
+            "07 de jun. 2026 IOF INTERNACIONAL - R$ 4,01",
+            "08 de jun. 2026 ESTORNO LOJA EXEMPLO - + R$ 10,00",
+            "09 de jun. 2026 PADARIA EXEMPLO FULANO DE TAL R$ 12,00",
+            "FULANO DE TAL",
+            "1234****5678 20/06/2026 R$ 1.193,03",
+            "Próxima fatura",
+            "LOJA EXEMPLO (Parcela 02 de 04) R$ 195,00",
+            "Fale com a gente pelo chat, no nosso Super App, ou acesse: www.bancointer.com.br");
+    assertThat(faturaInter.reconhece(linhas)).isTrue();
+    assertThat(faturaInter.banco()).isEqualTo("Inter");
+    assertThat(faturaInter.vencimentoDaFatura(linhas)).isEqualTo(LocalDate.of(2026, 6, 20));
+    assertThat(faturaInter.ler(linhas))
+        .extracting(
+            TransacaoLida::data,
+            TransacaoLida::descricao,
+            TransacaoLida::valor,
+            TransacaoLida::tipo,
+            TransacaoLida::importavel)
+        .containsExactly(
+            tuple(
+                LocalDate.of(2026, 6, 3),
+                "PAGAMENTO ON LINE",
+                new BigDecimal("2368.32"),
+                RECEITA,
+                false),
+            tuple(
+                LocalDate.of(2026, 3, 12),
+                "LOJA EXEMPLO (Parcela 04 de 04)",
+                new BigDecimal("54.66"),
+                DESPESA,
+                true),
+            tuple(
+                LocalDate.of(2026, 6, 5),
+                "OPENAI *ASSINATURA",
+                new BigDecimal("1114.69"),
+                DESPESA,
+                true),
+            tuple(
+                LocalDate.of(2026, 6, 7),
+                "IOF INTERNACIONAL",
+                new BigDecimal("4.01"),
+                DESPESA,
+                true),
+            tuple(
+                LocalDate.of(2026, 6, 8),
+                "ESTORNO LOJA EXEMPLO",
+                new BigDecimal("10.00"),
+                RECEITA,
+                false),
+            tuple(
+                LocalDate.of(2026, 6, 9),
+                "PADARIA EXEMPLO FULANO DE TAL",
+                new BigDecimal("12.00"),
+                DESPESA,
+                true));
+    assertThat(faturaInter.ler(linhas))
+        .extracting(TransacaoLida::motivo)
+        .containsExactly(
+            "Pagamento da fatura anterior: registre pelo Pagar fatura.",
+            null,
+            null,
+            null,
+            "Crédito na fatura: revise e registre manualmente.",
+            null);
+  }
+
+  @Test
+  void naoConfundeFaturaDoInterComExtratosDeConta() {
+    List<String> fatura =
+        List.of("Despesas da fatura", "1234****5678 20/06/2026 R$ 1,00", "Pontos Loop");
+    assertThat(faturaInter.reconhece(fatura)).isTrue();
+    assertThat(interPdf.reconhece(fatura)).isFalse();
+    assertThat(itau.reconhece(fatura)).isFalse();
+    assertThat(santanderPdf.reconhece(fatura)).isFalse();
+    assertThat(faturaInter.reconhece(List.of("Despesas da fatura", "Banco Exemplo"))).isFalse();
+    assertThat(
+            faturaInter.reconhece(
+                List.of("Instituição: Banco Inter", "www.bancointer.com.br", "Saldo do dia")))
+        .isFalse();
+    assertThat(interPdf.vencimentoDaFatura(List.of("Instituição: Banco Inter"))).isNull();
+    assertThatThrownBy(() -> faturaInter.vencimentoDaFatura(List.of("Despesas da fatura")))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining("vencimento");
+    assertThatThrownBy(() -> faturaInter.ler(List.of("03 de xyz. 2026 LOJA - R$ 1,00")))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining("data inválida");
   }
 }

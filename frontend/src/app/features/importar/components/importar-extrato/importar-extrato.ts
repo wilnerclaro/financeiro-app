@@ -27,7 +27,7 @@ import {
 } from '../../../../shared/api/importacoes-api';
 import { EstadoErro } from '../../../../shared/components/estado-erro/estado-erro';
 import { Icone } from '../../../../shared/components/icone/icone';
-import { brl, dataCurta } from '../../../../shared/util/formatacao';
+import { brl, dataCompleta, dataCurta } from '../../../../shared/util/formatacao';
 import { valorDe } from '../../../../shared/util/recurso';
 import {
   CategoriaDialogo,
@@ -85,6 +85,7 @@ export class ImportarExtrato {
   protected readonly etapas = ETAPAS;
   protected readonly brl = brl;
   protected readonly dataCurta = dataCurta;
+  protected readonly dataCompleta = dataCompleta;
 
   protected readonly arquivo = signal<File | null>(null);
   protected readonly arrastando = signal(false);
@@ -93,6 +94,7 @@ export class ImportarExtrato {
   protected readonly ocupado = signal(false);
   protected readonly erro = signal('');
   protected readonly banco = signal<string | null>(null);
+  protected readonly vencimentoDaFatura = signal<string | null>(null);
   protected readonly resultado = signal<ResultadoImportacao | null>(null);
   protected readonly recolhidas = signal<ReadonlySet<Tipo>>(new Set());
   protected readonly novaCategoria = signal<NovaCategoria | null>(null);
@@ -111,13 +113,14 @@ export class ImportarExtrato {
 
   protected readonly contas = computed(() =>
     (valorDe(this.dados)?.contas ?? []).filter(
-      (c) => c.tipo === 'CONTA_CORRENTE' || c.tipo === 'POUPANCA',
+      (c) => c.tipo === 'CONTA_CORRENTE' || c.tipo === 'POUPANCA' || c.tipo === 'CARTAO_CREDITO',
     ),
   );
   protected readonly contaId = linkedSignal<string | null>(() => {
     const contas = this.contas();
     const sugerida = this.importacao.contaSugerida();
-    return contas.some((c) => c.id === sugerida) ? sugerida : (contas[0]?.id ?? null);
+    if (contas.some((c) => c.id === sugerida)) return sugerida;
+    return (contas.find((c) => c.tipo !== 'CARTAO_CREDITO') ?? contas[0])?.id ?? null;
   });
   protected readonly opcoesContas = computed(() =>
     this.contas().map((c) => ({ label: c.nome, value: c.id })),
@@ -217,6 +220,7 @@ export class ImportarExtrato {
             })),
           );
           this.banco.set(revisao.banco);
+          this.vencimentoDaFatura.set(revisao.vencimentoDaFatura);
           this.etapa.set('revisar');
         },
         error: (erro: unknown) => this.erro.set(mensagemDoErro(erro)),
@@ -334,6 +338,7 @@ export class ImportarExtrato {
     this.arrastando.set(false);
     this.linhas.set([]);
     this.banco.set(null);
+    this.vencimentoDaFatura.set(null);
     this.resultado.set(null);
     this.recolhidas.set(new Set());
     this.categoriasCriadas.set([]);

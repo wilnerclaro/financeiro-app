@@ -85,6 +85,9 @@ export class Contas {
           ...(conta.tipo === 'CONTA_CORRENTE' || conta.tipo === 'POUPANCA'
             ? [{ label: 'Importar extrato', command: () => this.importacao.abrir(conta.id) }]
             : []),
+          ...(conta.tipo === 'CARTAO_CREDITO'
+            ? [{ label: 'Importar fatura', command: () => this.importacao.abrir(conta.id) }]
+            : []),
           ...(conta.tipo === 'INVESTIMENTO'
             ? [
                 {

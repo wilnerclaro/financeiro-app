@@ -144,6 +144,10 @@ describe('Contas', () => {
       expect(importacao.aberta()).toBe(true);
       expect(importacao.contaSugerida()).toBe(CONTAS[0].id);
       expect(acoesDe(CONTAS[1]).map((a) => a.label)).not.toContain('Importar extrato');
+      const cartao = acoesDe(CONTAS[2]);
+      expect(cartao[0].label).toBe('Importar fatura');
+      cartao[0].command!({});
+      expect(importacao.contaSugerida()).toBe(CONTAS[2].id);
       importacao.registrarConclusao();
       await recarregar();
     });

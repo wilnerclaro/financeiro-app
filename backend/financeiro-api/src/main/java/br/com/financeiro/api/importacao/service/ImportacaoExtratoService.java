@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -66,11 +67,12 @@ public class ImportacaoExtratoService {
 
   @Transactional(readOnly = true)
   public RevisaoExtratoResponse revisar(UUID usuarioId, UUID contaId, MultipartFile arquivo) {
-    buscarConta(usuarioId, contaId);
+    Conta conta = contaService.buscarContaAtiva(contaId, usuarioId);
     ExtratoLido extrato = ler(arquivo);
+    validarTipo(conta, extrato);
     List<TransacaoLida> transacoes = extrato.transacoes();
     Set<String> jaImportados = new HashSet<>();
-    Map<String, Integer> semPar = lancamentosDaConta(usuarioId, contaId, transacoes);
+    Map<String, Integer> semPar = lancamentosDaConta(usuarioId, contaId, extrato);
     for (TransacaoLida transacao : transacoes) {
       if (repository.existsByUsuarioIdAndContaIdAndIdentificador(
           usuarioId, contaId, transacao.identificador())) {
@@ -95,14 +97,16 @@ public class ImportacaoExtratoService {
               transacao.importavel(),
               transacao.motivo()));
     }
-    return new RevisaoExtratoResponse(extrato.formato(), extrato.banco(), itens, "BRL");
+    return new RevisaoExtratoResponse(
+        extrato.formato(), extrato.banco(), extrato.vencimentoDaFatura(), itens, "BRL");
   }
 
   @Transactional
   public ConfirmacaoImportacaoResponse confirmar(
       UUID usuarioId, UUID contaId, MultipartFile arquivo, String selecoesJson) {
-    Conta conta = buscarConta(usuarioId, contaId);
+    Conta conta = contaService.buscarContaAtiva(contaId, usuarioId);
     ExtratoLido extrato = ler(arquivo);
+    validarTipo(conta, extrato);
     List<SelecaoItemExtratoRequest> selecoes = selecoes(selecoesJson);
     Map<String, TransacaoLida> porId =
         extrato.transacoes().stream()
@@ -122,7 +126,7 @@ public class ImportacaoExtratoService {
     if (!Boolean.TRUE.equals(conta.getAtiva())) {
       throw new BusinessException("A conta informada está inativa.");
     }
-    validarTipo(conta);
+    validarTipo(conta, extrato);
     int importados = 0;
     for (SelecaoItemExtratoRequest selecao : selecoes) {
       TransacaoLida transacao = porId.get(selecao.identificador());
@@ -131,18 +135,7 @@ public class ImportacaoExtratoService {
         continue;
       }
       LancamentoFinanceiroResponse lancamento =
-          lancamentoService.criar(
-              usuarioId,
-              new CriarLancamentoFinanceiroRequest(
-                  contaId,
-                  selecao.categoriaId(),
-                  transacao.descricao(),
-                  transacao.tipo(),
-                  transacao.valor(),
-                  transacao.data(),
-                  transacao.data(),
-                  transacao.data(),
-                  "Importado de extrato " + extrato.formato()));
+          lancar(usuarioId, contaId, extrato, transacao, selecao);
       repository.saveAndFlush(
           ItemImportado.builder()
               .usuarioId(usuarioId)
@@ -156,14 +149,50 @@ public class ImportacaoExtratoService {
     return new ConfirmacaoImportacaoResponse(importados, extrato.transacoes().size() - importados);
   }
 
-  private Conta buscarConta(UUID usuarioId, UUID contaId) {
-    Conta conta = contaService.buscarContaAtiva(contaId, usuarioId);
-    validarTipo(conta);
-    return conta;
+  private LancamentoFinanceiroResponse lancar(
+      UUID usuarioId,
+      UUID contaId,
+      ExtratoLido extrato,
+      TransacaoLida transacao,
+      SelecaoItemExtratoRequest selecao) {
+    if (extrato.ehFatura()) {
+      return lancamentoService.lancarCompraDaFatura(
+          usuarioId,
+          new CriarLancamentoFinanceiroRequest(
+              contaId,
+              selecao.categoriaId(),
+              transacao.descricao(),
+              transacao.tipo(),
+              transacao.valor(),
+              transacao.data(),
+              null,
+              null,
+              "Importado de fatura " + extrato.formato()),
+          extrato.vencimentoDaFatura());
+    }
+    return lancamentoService.criar(
+        usuarioId,
+        new CriarLancamentoFinanceiroRequest(
+            contaId,
+            selecao.categoriaId(),
+            transacao.descricao(),
+            transacao.tipo(),
+            transacao.valor(),
+            transacao.data(),
+            transacao.data(),
+            transacao.data(),
+            "Importado de extrato " + extrato.formato()));
   }
 
-  private void validarTipo(Conta conta) {
-    if (conta.getTipo() != TipoConta.CONTA_CORRENTE && conta.getTipo() != TipoConta.POUPANCA) {
+  private void validarTipo(Conta conta, ExtratoLido extrato) {
+    if (extrato.ehFatura() && conta.getTipo() != TipoConta.CARTAO_CREDITO) {
+      throw new BusinessException(
+          "Este arquivo é uma fatura de cartão de crédito. Escolha a conta do cartão para"
+              + " importar.");
+    }
+    if (!extrato.ehFatura()
+        && conta.getTipo() != TipoConta.CONTA_CORRENTE
+        && conta.getTipo() != TipoConta.POUPANCA) {
       throw new BusinessException(
           "Escolha uma conta corrente ou poupança para importar o extrato.");
     }
@@ -224,7 +253,10 @@ public class ImportacaoExtratoService {
                         "Ainda não sabemos ler extratos em PDF deste banco. Se o banco oferecer"
                             + " OFX, use esse formato."));
     return new ExtratoLido(
-        FormatoExtrato.PDF, leitor.banco(), identificar(leitor.banco(), leitor.ler(linhas)));
+        FormatoExtrato.PDF,
+        leitor.banco(),
+        leitor.vencimentoDaFatura(linhas),
+        identificar(leitor.banco(), leitor.ler(linhas)));
   }
 
   private ExtratoLido lerCsv(byte[] conteudo) {
@@ -261,22 +293,31 @@ public class ImportacaoExtratoService {
   }
 
   private Map<String, Integer> lancamentosDaConta(
-      UUID usuarioId, UUID contaId, List<TransacaoLida> transacoes) {
-    LocalDate inicio =
-        transacoes.stream().map(TransacaoLida::data).min(Comparator.naturalOrder()).orElseThrow();
-    LocalDate fim =
-        transacoes.stream().map(TransacaoLida::data).max(Comparator.naturalOrder()).orElseThrow();
+      UUID usuarioId, UUID contaId, ExtratoLido extrato) {
+    LocalDate inicio;
+    LocalDate fim;
+    if (extrato.ehFatura()) {
+      YearMonth mesDaFatura = YearMonth.from(extrato.vencimentoDaFatura());
+      inicio = mesDaFatura.atDay(1);
+      fim = mesDaFatura.atEndOfMonth();
+    } else {
+      List<TransacaoLida> transacoes = extrato.transacoes();
+      inicio =
+          transacoes.stream()
+              .map(TransacaoLida::data)
+              .min(Comparator.naturalOrder())
+              .orElseThrow()
+              .minusDays(FOLGA_EM_DIAS);
+      fim =
+          transacoes.stream()
+              .map(TransacaoLida::data)
+              .max(Comparator.naturalOrder())
+              .orElseThrow()
+              .plusDays(FOLGA_EM_DIAS);
+    }
     Map<String, Integer> contagem = new HashMap<>();
     lancamentoService
-        .listar(
-            usuarioId,
-            null,
-            null,
-            contaId,
-            null,
-            inicio.minusDays(FOLGA_EM_DIAS),
-            fim.plusDays(FOLGA_EM_DIAS),
-            Pageable.unpaged())
+        .listar(usuarioId, null, null, contaId, null, inicio, fim, Pageable.unpaged())
         .stream()
         .filter(lancamento -> lancamento.status() != StatusLancamentoFinanceiro.CANCELADO)
         .forEach(lancamento -> contagem.merge(chave(lancamento), 1, Integer::sum));
@@ -298,9 +339,12 @@ public class ImportacaoExtratoService {
 
   private String chave(LancamentoFinanceiroResponse lancamento) {
     LocalDate data =
-        Objects.requireNonNullElse(
-            lancamento.dataPagamento(),
-            Objects.requireNonNullElse(lancamento.dataVencimento(), lancamento.dataCompetencia()));
+        lancamento.dataCompra() != null
+            ? lancamento.dataCompra()
+            : Objects.requireNonNullElse(
+                lancamento.dataPagamento(),
+                Objects.requireNonNullElse(
+                    lancamento.dataVencimento(), lancamento.dataCompetencia()));
     return chave(data, lancamento.tipo().name(), lancamento.valor());
   }
 
