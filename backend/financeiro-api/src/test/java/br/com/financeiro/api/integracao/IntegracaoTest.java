@@ -273,6 +273,33 @@ abstract class IntegracaoTest {
             textoOuNull(dataPagamento));
   }
 
+  protected ResultActions criarCompraParcelada(
+      Sessao usuario,
+      UUID contaId,
+      UUID categoriaId,
+      String tipo,
+      String valor,
+      LocalDate dataCompra,
+      int parcelas,
+      LocalDate dataPagamento)
+      throws Exception {
+    return postar(
+        usuario,
+        "/api/lancamentos-financeiros",
+        """
+        {"contaId":"%s","categoriaId":"%s","descricao":"Geladeira","tipo":"%s","valor":%s,
+         "dataCompetencia":"%s","dataPagamento":%s,"parcelas":%d}
+        """
+            .formatted(
+                contaId,
+                categoriaId,
+                tipo,
+                valor,
+                dataCompra,
+                textoOuNull(dataPagamento),
+                parcelas));
+  }
+
   protected UUID categoriaPadrao(Sessao usuario, String nome) throws Exception {
     String json =
         mockMvc

@@ -107,6 +107,41 @@
             >
             desde o saldo inicial
           </p>
+          @if (cartaoDe().get(c.id); as cartao) {
+            <div class="cartao-ligado" [class.inativa]="!cartao.ativa">
+              <div class="linha topo-do-cartao">
+                <div>
+                  <p class="medio">{{ cartao.nome }}</p>
+                  <p class="aux">
+                    Cartão de crédito · fecha dia {{ cartao.diaFechamento }} · vence dia
+                    {{ cartao.diaVencimento }}
+                    @if (!cartao.ativa) {
+                      · inativo
+                    }
+                  </p>
+                </div>
+                <p-button
+                  [text]="true"
+                  severity="secondary"
+                  size="small"
+                  [ariaLabel]="'Ações de ' + cartao.nome"
+                  (onClick)="abrirAcoes(menu, $event, cartao)"
+                >
+                  <app-icone [icone]="icones.EllipsisVertical" />
+                </p-button>
+              </div>
+              <div class="linha">
+                <span class="aux">A fatura é paga por esta conta.</span>
+                <p-button
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  label="Ver fatura"
+                  (onClick)="cartaoDaFatura.set(cartao)"
+                />
+              </div>
+            </div>
+          }
           @if (c.tipo === 'CARTAO_CREDITO') {
             <div class="linha">
               <span class="aux"
@@ -144,6 +179,7 @@
 <app-conta-dialogo
   [modo]="modo()"
   [conta]="emEdicao()"
+  [contas]="todas()"
   (fechar)="fecharDialogo()"
   (salvo)="aoSalvar()"
 />

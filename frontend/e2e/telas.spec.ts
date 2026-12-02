@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entrar, simularApiDoApp } from './api-simulada-app';
+import { CONTAS, entrar, simularApiDoApp } from './api-simulada-app';
 
 test('lança uma despesa escolhendo categoria e subcategoria', async ({ page, isMobile }) => {
   const api = await simularApiDoApp(page);
@@ -30,6 +30,47 @@ test('lança uma despesa escolhendo categoria e subcategoria', async ({ page, is
       valor: 45.9,
       dataPagamento: '2026-11-15',
     }),
+  ]);
+});
+
+test('parcela no crédito a compra da conta com cartão ligado', async ({ page }) => {
+  const api = await simularApiDoApp(page);
+  const nubank = { ...CONTAS[0], id: 'nubank', nome: 'Nubank' };
+  const cartaoNubank = {
+    ...CONTAS[1],
+    id: 'cartao-nubank',
+    nome: 'Cartão Nubank',
+    diaFechamento: 23,
+    diaVencimento: 1,
+    contaPagamentoId: 'nubank',
+  };
+  const contas = [cartaoNubank, ...CONTAS, nubank];
+  await page.route('**/api/contas?**', (r) =>
+    r.fulfill({
+      json: {
+        content: contas,
+        page: { size: 200, number: 0, totalElements: contas.length, totalPages: 1 },
+      },
+    }),
+  );
+  await entrar(page);
+  await page.goto('/lancar');
+
+  await page.getByLabel('Valor').fill('1.200,00');
+  await page.getByRole('combobox', { name: 'Categoria', exact: true }).click();
+  await page.getByRole('option', { name: /Alimentação/ }).click();
+  await page.getByRole('combobox', { name: 'Conta', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'Cartão Nubank' })).toHaveCount(0);
+  await page.getByRole('option', { name: 'Nubank', exact: true }).click();
+  await page.getByRole('button', { name: 'Crédito', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Parcelas' }).click();
+  await page.getByRole('option', { name: /^10x de R\$\s120,00$/ }).click();
+  await expect(page.getByText('Uma parcela em cada fatura')).toBeVisible();
+  await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+
+  await expect(page.getByText('Lançamento salvo')).toBeVisible();
+  expect(api.lancamentosCriados).toEqual([
+    expect.objectContaining({ contaId: 'cartao-nubank', dataPagamento: null, parcelas: 10 }),
   ]);
 });
 
@@ -117,6 +158,58 @@ test('atualiza o saldo da caixinha e lança o rendimento', async ({ page }) => {
   expect(api.rendimentosLancados).toEqual([
     { contaId: 'c4', categoriaId: 'rendimento', saldoInformado: 16104.93, data: '2026-11-15' },
   ]);
+});
+
+test('edita o previsto por grupo, com busca, Enter, só com valor e cópia do mês anterior', async ({
+  page,
+}) => {
+  await simularApiDoApp(page);
+  const gravados: unknown[] = [];
+  const copias: unknown[] = [];
+  await page.route('**/api/orcamentos/2026/11', async (rota) => {
+    if (rota.request().method() === 'PUT') {
+      gravados.push(rota.request().postDataJSON());
+    }
+    await rota.fallback();
+  });
+  await page.route('**/api/orcamentos/2026/10/copiar', async (rota) => {
+    copias.push(rota.request().postDataJSON());
+    await rota.fulfill({ json: { meses: [{ competencia: '2026-11', gravadas: 1, mantidas: 1 }] } });
+  });
+  await entrar(page);
+  await page.goto('/orcamento/previsto');
+
+  const alimentacao = page.getByRole('button', { name: /^Alimentação/ });
+  await expect(alimentacao).toHaveAttribute('aria-expanded', 'false');
+  await expect(alimentacao).toContainText('1 de 2 com valor');
+  await expect(page.getByLabel('Padaria, previsto')).toHaveCount(0);
+
+  await alimentacao.click();
+  const mercado = page.getByLabel('Supermercado, previsto');
+  const padaria = page.getByLabel('Padaria, previsto');
+  await padaria.click();
+  await page.keyboard.type('150');
+  await page.keyboard.press('Enter');
+  await expect(mercado).toBeFocused();
+  await expect(alimentacao).toContainText('R$ 1.150,00');
+  await expect(alimentacao).toContainText('2 de 2 com valor');
+  await expect(page.getByText('1 alteração')).toBeVisible();
+
+  await page.getByRole('switch', { name: 'Só com valor' }).click();
+  await page.getByRole('searchbox', { name: 'Buscar categoria' }).fill('mercado');
+  await expect(padaria).toHaveCount(0);
+  await expect(mercado).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Buscar categoria' }).fill('');
+
+  await page.getByRole('button', { name: 'Salvar previsto' }).click();
+  await expect
+    .poll(() => gravados)
+    .toEqual([{ itens: [{ categoriaId: 'padaria', valorPrevisto: 150 }] }]);
+
+  await page.getByRole('button', { name: 'Copiar de outubro' }).click();
+  await page.getByRole('button', { name: 'Copiar', exact: true }).click();
+  await expect(page.getByText('1 categoria recebeu o previsto de outubro.')).toBeVisible();
+  expect(copias).toEqual([{ meses: ['2026-11'], substituirExistentes: false }]);
 });
 
 for (const [rota, titulo] of [

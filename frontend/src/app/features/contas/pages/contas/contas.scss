@@ -76,6 +76,24 @@ p {
   font-weight: 600;
 }
 
+.cartao-ligado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  margin-top: var(--e2);
+  padding-top: var(--e3);
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+.topo-do-cartao {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.cartao-ligado.inativa {
+  opacity: 0.7;
+}
+
 @media (max-width: 600px) {
   .patrimonio {
     padding: var(--e3) var(--e4);

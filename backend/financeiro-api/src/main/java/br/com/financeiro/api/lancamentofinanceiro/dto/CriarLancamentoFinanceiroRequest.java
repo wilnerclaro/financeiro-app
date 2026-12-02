@@ -1,8 +1,11 @@
 package br.com.financeiro.api.lancamentofinanceiro.dto;
 
 import br.com.financeiro.api.lancamentofinanceiro.enums.TipoLancamentoFinanceiro;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -28,4 +31,11 @@ public record CriarLancamentoFinanceiroRequest(
     LocalDate dataVencimento,
     LocalDate dataPagamento,
     @Size(max = 2000, message = "A observação deve ter no máximo 2000 caracteres.")
-        String observacao) {}
+        String observacao,
+    @Schema(
+            description =
+                "Número de parcelas da compra no cartão de crédito, de 1 a 24. Vazio é 1 (à"
+                    + " vista).")
+        @Min(value = 1, message = "As parcelas devem ficar entre 1 e 24.")
+        @Max(value = 24, message = "As parcelas devem ficar entre 1 e 24.")
+        Integer parcelas) {}

@@ -19,6 +19,9 @@ export interface ItemExtrato {
 export interface RevisaoExtrato {
   formato: FormatoExtrato;
   banco: string | null;
+  vencimentoDaFatura: string | null;
+  contaId: string;
+  nomeConta: string;
   itens: ItemExtrato[];
   moeda: string;
 }
@@ -31,6 +34,7 @@ export interface SelecaoItemExtrato {
 export interface ResultadoImportacao {
   importados: number;
   ignorados: number;
+  parcelasFuturas: number;
 }
 
 @Injectable({ providedIn: 'root' })

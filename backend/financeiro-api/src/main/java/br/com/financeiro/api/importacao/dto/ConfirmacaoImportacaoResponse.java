@@ -1,3 +1,12 @@
 package br.com.financeiro.api.importacao.dto;
 
-public record ConfirmacaoImportacaoResponse(int importados, int ignorados) {}
+import io.swagger.v3.oas.annotations.media.Schema;
+
+public record ConfirmacaoImportacaoResponse(
+    int importados,
+    int ignorados,
+    @Schema(
+            description =
+                "Parcelas seguintes criadas a partir das linhas \"Parcela X de Y\" da fatura, nas"
+                    + " faturas dos próximos meses.")
+        int parcelasFuturas) {}

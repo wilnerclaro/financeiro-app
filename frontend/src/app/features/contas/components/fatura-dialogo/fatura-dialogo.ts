@@ -130,6 +130,10 @@ export class FaturaDialogo {
     this.mes.set(mesAtual(this.agora()));
     this.confirmando.set(false);
     this.dataPagamento.set(this.hoje);
-    this.contaPagamentoId.set(this.opcoesDePagamento()[0]?.value ?? null);
+    const ligada = this.cartao()?.contaPagamentoId;
+    const opcoes = this.opcoesDePagamento();
+    this.contaPagamentoId.set(
+      opcoes.find((o) => o.value === ligada)?.value ?? opcoes[0]?.value ?? null,
+    );
   }
 }

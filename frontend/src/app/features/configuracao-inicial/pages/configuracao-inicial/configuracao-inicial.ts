@@ -24,6 +24,14 @@ import {
 import { ContasApi } from '../../../../shared/api/contas-api';
 import { OrcamentoApi } from '../../../../shared/api/orcamento-api';
 import { EstadoErro } from '../../../../shared/components/estado-erro/estado-erro';
+import {
+  LinhaDoPrevisto,
+  linhasDoPrevisto,
+} from '../../../../shared/components/previsto-por-grupo/linhas-do-previsto';
+import {
+  BlocoDoPrevisto,
+  PrevistoPorGrupo,
+} from '../../../../shared/components/previsto-por-grupo/previsto-por-grupo';
 import { SeletorMes } from '../../../../shared/components/seletor-mes/seletor-mes';
 import { Avisos } from '../../../../shared/util/avisos';
 import { MesDoAno } from '../../../../shared/util/datas';
@@ -33,11 +41,6 @@ import {
   ModoDoDialogo,
 } from '../../../contas/components/conta-dialogo/conta-dialogo';
 import { rotuloDoTipo } from '../../../contas/tipos-de-conta';
-import {
-  BlocoDoPrevisto,
-  PrevistoPorGrupo,
-} from '../../components/previsto-por-grupo/previsto-por-grupo';
-import { LinhaInicial, linhasIniciais } from './orcamento-inicial';
 
 const ETAPAS: EtapaConfiguracaoInicial[] = [
   'BOAS_VINDAS',
@@ -106,12 +109,12 @@ export class ConfiguracaoInicialPagina {
     {
       titulo: 'Receitas',
       tipo: 'RECEITA',
-      linhas: linhasIniciais(this.categorias(), this.relatorio(), 'RECEITA'),
+      linhas: linhasDoPrevisto(this.categorias(), this.relatorio(), 'RECEITA'),
     },
     {
       titulo: 'Despesas',
       tipo: 'DESPESA',
-      linhas: linhasIniciais(this.categorias(), this.relatorio(), 'DESPESA'),
+      linhas: linhasDoPrevisto(this.categorias(), this.relatorio(), 'DESPESA'),
     },
   ]);
   protected readonly previsto = computed(() => {
@@ -179,7 +182,7 @@ export class ConfiguracaoInicialPagina {
       });
   }
 
-  protected valor(linha: LinhaInicial): number {
+  protected valor(linha: LinhaDoPrevisto): number {
     return this.editados().get(linha.id) ?? linha.previsto;
   }
 

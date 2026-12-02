@@ -428,6 +428,11 @@ describe('Orçamento', () => {
   describe('editar previsto', () => {
     async function abrir() {
       const fixture = TestBed.createComponent(OrcamentoPrevisto);
+      const confirmacao = fixture.debugElement.injector.get(ConfirmationService);
+      vi.spyOn(confirmacao, 'confirm').mockImplementation((c) => {
+        c.accept?.();
+        return confirmacao;
+      });
       TestBed.tick();
       http.expectOne('/api/categorias?ativa=true&size=500&sort=nome').flush(pagina(CATEGORIAS));
       http.expectOne('/api/orcamentos/2026/11').flush(previstoRealizado());
@@ -435,31 +440,29 @@ describe('Orçamento', () => {
       return fixture;
     }
 
-    it('edita só as folhas e mostra a soma do grupo', async () => {
+    it('mostra despesas primeiro no editor por grupo e soma as edições nos totais', async () => {
       const fixture = await abrir();
       const tela = fixture.componentInstance;
-      const linhas = tela['blocos']()[0].linhas;
+      const el = fixture.nativeElement as HTMLElement;
 
-      expect(linhas.map((l) => [l.nome, l.editavel])).toEqual([
+      expect(tela['blocos']().map((b) => b.tipo)).toEqual(['DESPESA', 'RECEITA']);
+      expect(tela['blocos']()[0].linhas.map((l) => [l.nome, l.editavel])).toEqual([
         ['Alimentação', false],
         ['Padaria', true],
         ['Supermercado', true],
         ['Moradia', false],
         ['Conta de luz', true],
+        ['Pet', false],
       ]);
-      expect(tela['valorDe']('cat-mercado')).toBe(1000);
+      expect(el.querySelector('app-previsto-por-grupo')!.classList).toContain('sem-realizado');
+      expect(texto(el)).toContain('Copiar de outubro');
+
       const antes = tela['totais']();
       tela['editar']('cat-padaria', 150);
-      expect(tela['somaDe'](linhas[0])).toBe(1150);
       const depois = tela['totais']();
       expect(depois.despesas).toBe(antes.despesas + 150);
-      expect(depois.sobra).toBe(depois.receitas - depois.despesas);
+      expect(depois.sobra).toBe(Math.round((depois.receitas - depois.despesas) * 100) / 100);
       await fixture.whenStable();
-      const el = fixture.nativeElement as HTMLElement;
-      expect([...el.querySelectorAll('.sec-cab .num')].map((s) => s.className)).toEqual([
-        expect.stringContaining('des'),
-        expect.stringContaining('rec'),
-      ]);
       expect(el.querySelector('.sobra-prevista strong')!.className).toContain(
         depois.sobra > 0 ? 'ok' : 'des',
       );
@@ -467,6 +470,53 @@ describe('Orçamento', () => {
       expect(tela['alterados']()).toEqual([['cat-padaria', 150]]);
       tela['descartar']();
       expect(tela['alterados']()).toEqual([]);
+    });
+
+    it('copia o previsto do mês anterior e recarrega', async () => {
+      const fixture = await abrir();
+      const tela = fixture.componentInstance;
+      const avisos = vi.spyOn(TestBed.inject(MessageService), 'add');
+
+      tela['confirmarCopia']();
+      const pedido = http.expectOne('/api/orcamentos/2026/10/copiar');
+      expect(pedido.request.body).toEqual({ meses: ['2026-11'], substituirExistentes: false });
+      pedido.flush({ meses: [{ competencia: '2026-11', gravadas: 2, mantidas: 1 }] });
+      expect(avisos).toHaveBeenLastCalledWith(
+        expect.objectContaining({ detail: '2 categorias receberam o previsto de outubro.' }),
+      );
+      TestBed.tick();
+      http.expectOne('/api/categorias?ativa=true&size=500&sort=nome').flush(pagina(CATEGORIAS));
+      http.expectOne('/api/orcamentos/2026/11').flush(previstoRealizado());
+      await fixture.whenStable();
+
+      tela['confirmarCopia']();
+      http
+        .expectOne('/api/orcamentos/2026/10/copiar')
+        .flush({ meses: [{ competencia: '2026-11', gravadas: 1, mantidas: 0 }] });
+      expect(avisos).toHaveBeenLastCalledWith(
+        expect.objectContaining({ detail: '1 categoria recebeu o previsto de outubro.' }),
+      );
+      TestBed.tick();
+      http.expectOne('/api/categorias?ativa=true&size=500&sort=nome').flush(pagina(CATEGORIAS));
+      http.expectOne('/api/orcamentos/2026/11').flush(previstoRealizado());
+      await fixture.whenStable();
+
+      tela['confirmarCopia']();
+      http.expectOne('/api/orcamentos/2026/10/copiar').flush({ meses: [] });
+      expect(avisos).toHaveBeenLastCalledWith(
+        expect.objectContaining({ detail: 'Nenhuma categoria nova para copiar.' }),
+      );
+      TestBed.tick();
+      http.expectOne('/api/categorias?ativa=true&size=500&sort=nome').flush(pagina(CATEGORIAS));
+      http.expectOne('/api/orcamentos/2026/11').flush(previstoRealizado());
+      await fixture.whenStable();
+
+      tela['confirmarCopia']();
+      http
+        .expectOne('/api/orcamentos/2026/10/copiar')
+        .flush(null, { status: 500, statusText: 'x' });
+      expect(tela['copiando']()).toBe(false);
+      expect(avisos).toHaveBeenLastCalledWith(expect.objectContaining({ severity: 'error' }));
     });
 
     it('salva no mês e repete até dezembro', async () => {

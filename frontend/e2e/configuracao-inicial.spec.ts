@@ -140,7 +140,7 @@ test('acha a categoria do orçamento pela busca e grava o previsto', async ({ pa
     'aria-expanded',
     'false',
   );
-  await page.getByRole('button', { name: 'Despesas', exact: true }).click();
+  await page.getByRole('button', { name: /^Despesas/ }).click();
   await page.getByRole('searchbox', { name: 'Buscar categoria' }).fill('padaria');
   const padaria = page.getByLabel('Padaria, previsto');
   await padaria.fill('150');

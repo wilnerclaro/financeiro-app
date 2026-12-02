@@ -68,9 +68,21 @@ export class Contas {
   });
 
   protected readonly todas = computed(() => valorDe(this.dados)?.contas ?? []);
-  protected readonly visiveis = computed(() =>
+  private readonly exibidas = computed(() =>
     this.todas().filter((c) => c.ativa || this.mostrarInativas()),
   );
+  protected readonly cartaoDe = computed(() => {
+    const ids = new Set(this.exibidas().map((c) => c.id));
+    return new Map(
+      this.exibidas()
+        .filter((c) => c.contaPagamentoId && ids.has(c.contaPagamentoId))
+        .map((c) => [c.contaPagamentoId!, c]),
+    );
+  });
+  protected readonly visiveis = computed(() => {
+    const ligados = new Set([...this.cartaoDe().values()].map((c) => c.id));
+    return this.exibidas().filter((c) => !ligados.has(c.id));
+  });
   protected readonly temInativas = computed(() => this.todas().some((c) => !c.ativa));
   protected readonly resumo = computed(() => valorDe(this.dados)?.resumo);
 
@@ -83,7 +95,17 @@ export class Contas {
     const itens: MenuItem[] = conta.ativa
       ? [
           ...(conta.tipo === 'CONTA_CORRENTE' || conta.tipo === 'POUPANCA'
-            ? [{ label: 'Importar extrato', command: () => this.importacao.abrir(conta.id) }]
+            ? [
+                {
+                  label: this.cartaoDe().has(conta.id)
+                    ? 'Importar extrato ou fatura'
+                    : 'Importar extrato',
+                  command: () => this.importacao.abrir(conta.id),
+                },
+              ]
+            : []),
+          ...(conta.tipo === 'CARTAO_CREDITO'
+            ? [{ label: 'Importar fatura', command: () => this.importacao.abrir(conta.id) }]
             : []),
           ...(conta.tipo === 'INVESTIMENTO'
             ? [

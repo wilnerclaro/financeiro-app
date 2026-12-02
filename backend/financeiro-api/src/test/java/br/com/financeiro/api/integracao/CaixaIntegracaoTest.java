@@ -1,6 +1,7 @@
 package br.com.financeiro.api.integracao;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -119,6 +120,68 @@ class CaixaIntegracaoTest extends IntegracaoTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.fechada").value(true))
         .andExpect(jsonPath("$.total").value(120.00));
+  }
+
+  @Test
+  @DisplayName("compra parcelada vira uma parcela pendente em cada fatura, centavos na primeira")
+  void compraParceladaNoCartao() throws Exception {
+    UUID cartao = criarCartao(usuario, "Cartão Azul", 10, 20);
+
+    criarCompraParcelada(usuario, cartao, mercado, "DESPESA", "100.00", HOJE, 3, null)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.descricao").value("Geladeira (1/3)"))
+        .andExpect(jsonPath("$.valor").value(33.34))
+        .andExpect(jsonPath("$.dataCompra").value("2026-06-15"))
+        .andExpect(jsonPath("$.dataVencimento").value("2026-07-20"));
+
+    consultar(fatura(cartao, 7), usuario)
+        .andExpect(jsonPath("$.total").value(33.34))
+        .andExpect(jsonPath("$.lancamentos[0].descricao").value("Geladeira (1/3)"))
+        .andExpect(jsonPath("$.lancamentos[0].status").value("PENDENTE"));
+    consultar(fatura(cartao, 8), usuario)
+        .andExpect(jsonPath("$.total").value(33.33))
+        .andExpect(jsonPath("$.lancamentos[0].descricao").value("Geladeira (2/3)"))
+        .andExpect(jsonPath("$.lancamentos[0].dataCompetencia").value("2026-08-20"))
+        .andExpect(jsonPath("$.lancamentos[0].dataCompra").value("2026-06-15"));
+    consultar(fatura(cartao, 9), usuario)
+        .andExpect(jsonPath("$.total").value(33.33))
+        .andExpect(jsonPath("$.lancamentos[0].descricao").value("Geladeira (3/3)"));
+    consultar(fatura(cartao, 10), usuario).andExpect(jsonPath("$.lancamentos.length()").value(0));
+    assertThat(saldoAtual(cartao, usuario)).isEqualByComparingTo("0");
+  }
+
+  @Test
+  @DisplayName("parcelamento só vale para despesa pendente no cartão, de 1 a 24 vezes")
+  void parcelamentoRecusado() throws Exception {
+    UUID banco = criarConta(usuario, "Banco", "100.00");
+    UUID cartao = criarCartao(usuario, "Cartão Azul", 10, 20);
+    UUID premio = criarCategoria(usuario, "Prêmio de teste", "RECEITA", null);
+
+    criarCompraParcelada(usuario, banco, mercado, "DESPESA", "100.00", HOJE, 2, null)
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.message").value("Só compra no cartão de crédito pode ser parcelada."));
+    criarCompraParcelada(usuario, cartao, premio, "RECEITA", "100.00", HOJE, 2, null)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value("Só despesa pode ser parcelada."));
+    criarCompraParcelada(usuario, cartao, mercado, "DESPESA", "100.00", HOJE, 2, HOJE)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message", containsString("Compra parcelada fica pendente")));
+    criarCompraParcelada(usuario, cartao, mercado, "DESPESA", "0.01", HOJE, 2, null)
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.message").value("O valor é pequeno demais para dividir em 2 parcelas."));
+    criarCompraParcelada(usuario, cartao, mercado, "DESPESA", "100.00", HOJE, 25, null)
+        .andExpect(status().isBadRequest());
+    criarCompraParcelada(usuario, cartao, mercado, "DESPESA", "100.00", HOJE, 0, null)
+        .andExpect(status().isBadRequest());
+    criarCompraParcelada(usuario, banco, mercado, "DESPESA", "100.00", HOJE, 1, HOJE)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.descricao").value("Geladeira"));
+
+    consultar("/api/lancamentos-financeiros?contaId=" + cartao, usuario)
+        .andExpect(jsonPath("$.content.length()").value(0));
+    assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("0.00");
   }
 
   @Test
@@ -286,6 +349,10 @@ class CaixaIntegracaoTest extends IntegracaoTest {
     assertThat(saldoAtual(contaDoIntruso, intruso)).isEqualByComparingTo("5000.00");
     consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=7", usuario)
         .andExpect(jsonPath("$.lancamentos[0].status").value("PENDENTE"));
+  }
+
+  private static String fatura(UUID cartao, int mes) {
+    return "/api/lancamentos-financeiros/faturas?contaId=%s&ano=2026&mes=%d".formatted(cartao, mes);
   }
 
   private String corpoPagarFatura(UUID cartao, UUID contaPagamento) {

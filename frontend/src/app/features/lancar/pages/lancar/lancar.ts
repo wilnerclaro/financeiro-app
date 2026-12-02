@@ -45,6 +45,7 @@ import { AGORA } from '../../../../shared/util/agora';
 import { Avisos } from '../../../../shared/util/avisos';
 import { deDate, hojeIso, paraDate } from '../../../../shared/util/datas';
 import { brl } from '../../../../shared/util/formatacao';
+import { dividirEmParcelas } from '../../../../shared/util/parcelas';
 import { valorDe } from '../../../../shared/util/recurso';
 import {
   CategoriaDialogo,
@@ -54,6 +55,7 @@ import { ContaDialogo } from '../../../contas/components/conta-dialogo/conta-dia
 import { AlertasDoOrcamento } from '../../../orcamento/state/alertas-do-orcamento';
 
 type TipoDoFormulario = TipoLancamento | 'TRANSFERENCIA';
+type FormaDePagamento = 'DEBITO' | 'CREDITO';
 
 interface DadosDoFormulario {
   contas: Conta[];
@@ -70,6 +72,13 @@ interface Opcao {
 interface GrupoDeCategoria extends Opcao {
   subcategorias: Opcao[];
 }
+
+const FORMAS_DE_PAGAMENTO: { label: string; value: FormaDePagamento }[] = [
+  { label: 'Débito', value: 'DEBITO' },
+  { label: 'Crédito', value: 'CREDITO' },
+];
+
+const MAXIMO_DE_PARCELAS = 24;
 
 const porRotulo = (a: Opcao, b: Opcao) => a.label.localeCompare(b.label, 'pt-BR');
 
@@ -126,6 +135,7 @@ export class Lancar {
 
   protected readonly icones = { ChevronDown, ChevronUp, CreditCard, Plus };
   protected readonly tipos = TIPOS;
+  protected readonly formasDePagamento = FORMAS_DE_PAGAMENTO;
 
   protected readonly tipo = signal<TipoDoFormulario>('DESPESA');
   protected readonly valor = signal<number | null>(null);
@@ -134,6 +144,8 @@ export class Lancar {
   protected readonly categoriaId = computed(() => this.subcategoriaId() ?? this.grupoId());
   protected readonly contaId = signal<string | null>(null);
   protected readonly contaDestinoId = signal<string | null>(null);
+  protected readonly formaDePagamento = signal<FormaDePagamento>('DEBITO');
+  protected readonly parcelas = signal(1);
   protected readonly data = signal<Date>(paraDate(hojeIso(this.agora())));
   protected readonly pago = signal(true);
   protected readonly descricao = signal('');
@@ -156,18 +168,58 @@ export class Lancar {
   protected readonly editando = computed(() => !!this.id());
   protected readonly ehTransferencia = computed(() => this.tipo() === 'TRANSFERENCIA');
   protected readonly contas = computed(() => valorDe(this.base)?.contas ?? []);
-  protected readonly opcoesDeConta = computed<Opcao[]>(() =>
+  private readonly todasAsOpcoesDeConta = computed<Opcao[]>(() =>
     this.contas().map((c) => ({ label: c.nome, value: c.id })),
   );
+  protected readonly opcoesDeConta = computed<Opcao[]>(() =>
+    this.tipo() === 'DESPESA'
+      ? this.todasAsOpcoesDeConta().filter((o) => !this.bancoDoCartao(o.value))
+      : this.todasAsOpcoesDeConta(),
+  );
   protected readonly opcoesDeDestino = computed<Opcao[]>(() =>
-    this.opcoesDeConta().filter((o) => o.value !== this.contaId()),
+    this.todasAsOpcoesDeConta().filter((o) => o.value !== this.contaId()),
+  );
+  protected readonly cartaoLigado = computed(() =>
+    this.contas().find(
+      (c) =>
+        c.tipo === 'CARTAO_CREDITO' && c.contaPagamentoId && c.contaPagamentoId === this.contaId(),
+    ),
+  );
+  protected readonly podeEscolherCredito = computed(
+    () => this.tipo() === 'DESPESA' && !!this.cartaoLigado(),
+  );
+  protected readonly noCredito = computed(
+    () => this.podeEscolherCredito() && this.formaDePagamento() === 'CREDITO',
+  );
+  private readonly contaDoLancamento = computed(() =>
+    this.noCredito() ? this.cartaoLigado()!.id : this.contaId(),
   );
   protected readonly contaSelecionada = computed(() =>
-    this.contas().find((c) => c.id === this.contaId()),
+    this.contas().find((c) => c.id === this.contaDoLancamento()),
   );
   protected readonly ehCartao = computed(
     () => !this.ehTransferencia() && this.contaSelecionada()?.tipo === 'CARTAO_CREDITO',
   );
+  protected readonly podeParcelar = computed(
+    () => this.ehCartao() && this.tipo() === 'DESPESA' && !this.editando(),
+  );
+  protected readonly opcoesDeParcelas = computed(() =>
+    Array.from({ length: MAXIMO_DE_PARCELAS }, (_, i) => i + 1).map((quantidade) => ({
+      value: quantidade,
+      label: this.rotuloDaParcela(quantidade),
+    })),
+  );
+  protected readonly valoresDasParcelas = computed(() =>
+    dividirEmParcelas(this.valor() ?? 0, this.podeParcelar() ? this.parcelas() : 1),
+  );
+  protected readonly avisoDoCartao = computed(() => {
+    const [primeira, outra] = this.valoresDasParcelas();
+    if (outra === undefined) {
+      return 'Entra na fatura do cartão e fica pendente até você pagar a fatura.';
+    }
+    const centavos = primeira === outra ? '' : ` A 1ª fica com os centavos: ${brl(primeira)}.`;
+    return `Uma parcela em cada fatura, a partir da fatura desta compra.${centavos} Ficam pendentes até você pagar cada fatura.`;
+  });
   protected readonly dataFutura = computed(() => deDate(this.data()) > hojeIso(this.agora()));
   protected readonly podeMarcarPago = computed(() => !this.ehCartao() && !this.dataFutura());
   protected readonly ficaPago = computed(() => this.podeMarcarPago() && this.pago());
@@ -248,6 +300,7 @@ export class Lancar {
     this.tipo.set(tipo);
     this.escolherGrupo(null);
     this.contaDestinoId.set(null);
+    this.escolherContaDoLancamento(this.contaId());
   }
 
   protected escolherGrupo(grupoId: string | null): void {
@@ -298,6 +351,7 @@ export class Lancar {
     this.salvando.set(true);
     const descricao = this.descricaoFinal();
     const valor = this.valor()!;
+    const parcelado = this.podeParcelar() && this.parcelas() > 1 ? ` em ${this.parcelas()}x` : '';
     const pedido: Observable<Lancamento | null> = this.ehTransferencia()
       ? this.transferenciasApi.criar(this.pedidoDeTransferencia()).pipe(map(() => null))
       : this.editando()
@@ -309,7 +363,7 @@ export class Lancar {
         this.salvando.set(false);
         this.avisos.sucesso(
           this.editando() ? 'Lançamento atualizado' : 'Lançamento salvo',
-          `${descricao} · ${brl(valor)}`,
+          `${descricao} · ${brl(valor)}${parcelado}`,
         );
         this.avisarSeChegouAoLimite(salvo);
         if (this.primeirosPassos()) {
@@ -387,7 +441,7 @@ export class Lancar {
       this.tipo.set(lancamento.tipo);
       this.valor.set(lancamento.valor);
       this.escolherCategoria(dados.categorias, lancamento.categoriaId);
-      this.contaId.set(lancamento.contaId);
+      this.escolherContaDoLancamento(lancamento.contaId, dados.contas);
       this.data.set(paraDate(lancamento.dataCompra ?? lancamento.dataCompetencia));
       this.pago.set(lancamento.status === 'PAGO');
       this.descricao.set(lancamento.descricao);
@@ -398,8 +452,32 @@ export class Lancar {
     }
     if (!this.contaId()) {
       const sugerida = dados.contas.find((c) => c.id === dados.rapido?.contaId);
-      this.contaId.set((sugerida ?? dados.contas[0])?.id ?? null);
+      const primeira = dados.contas.find((c) => !this.bancoDoCartao(c.id, dados.contas));
+      this.escolherContaDoLancamento((sugerida ?? primeira)?.id ?? null, dados.contas);
     }
+  }
+
+  private escolherContaDoLancamento(contaId: string | null, contas = this.contas()): void {
+    const banco = this.tipo() === 'DESPESA' ? this.bancoDoCartao(contaId, contas) : undefined;
+    this.contaId.set(banco ? banco.id : contaId);
+    if (banco) {
+      this.formaDePagamento.set('CREDITO');
+    }
+  }
+
+  private bancoDoCartao(contaId: string | null, contas = this.contas()): Conta | undefined {
+    const cartao = contas.find((c) => c.id === contaId && c.tipo === 'CARTAO_CREDITO');
+    return contas.find((c) => c.id === cartao?.contaPagamentoId);
+  }
+
+  private rotuloDaParcela(quantidade: number): string {
+    if (quantidade === 1) {
+      return 'À vista (1x)';
+    }
+    const valor = this.valor();
+    return valor
+      ? `${quantidade}x de ${brl(dividirEmParcelas(valor, quantidade)[1])}`
+      : `${quantidade}x`;
   }
 
   private abrirNovaCategoria(seletor: Select, categoriaPaiId: string | null, nome: string): void {
@@ -430,7 +508,7 @@ export class Lancar {
     const data = deDate(this.data());
     const vencimento = this.vencimento();
     return {
-      contaId: this.contaId()!,
+      contaId: this.contaDoLancamento()!,
       categoriaId: this.categoriaId()!,
       descricao: this.descricaoFinal(),
       tipo: this.tipo() as TipoLancamento,
@@ -439,6 +517,7 @@ export class Lancar {
       dataVencimento: vencimento ? deDate(vencimento) : data,
       dataPagamento: this.ficaPago() ? data : null,
       observacao: this.observacao().trim() || null,
+      ...(this.podeParcelar() ? { parcelas: this.parcelas() } : {}),
     };
   }
 
@@ -454,6 +533,7 @@ export class Lancar {
 
   private limparParaOutro(): void {
     this.valor.set(null);
+    this.parcelas.set(1);
     this.escolherGrupo(null);
     this.descricao.set('');
     this.vencimento.set(null);
