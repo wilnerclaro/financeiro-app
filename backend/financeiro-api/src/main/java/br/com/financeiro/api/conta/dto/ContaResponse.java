@@ -17,5 +17,10 @@ public record ContaResponse(
     Boolean ativa,
     Integer diaFechamento,
     Integer diaVencimento,
+    @Schema(
+            description =
+                "Só no cartão de crédito: conta do mesmo banco que paga a fatura; nulo quando o"
+                    + " cartão está solto.")
+        UUID contaPagamentoId,
     OffsetDateTime criadoEm,
     OffsetDateTime atualizadoEm) {}

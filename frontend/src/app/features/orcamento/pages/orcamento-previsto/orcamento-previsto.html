@@ -28,42 +28,28 @@
       </div>
     }
   } @else {
-    @for (bloco of blocos(); track bloco.tipo) {
-      <section class="secao" [attr.aria-labelledby]="'prev-' + bloco.tipo">
-        <div class="sec-cab">
-          <h2 [id]="'prev-' + bloco.tipo" class="titulo-secao">{{ bloco.titulo }}</h2>
-          <span class="num forte" [class]="bloco.tipo === 'DESPESA' ? 'des' : 'rec'">{{
-            brl(totalDo(bloco.tipo))
-          }}</span>
-        </div>
-        <ul class="linhas superficie cascata">
-          @for (l of bloco.linhas; track l.categoriaId) {
-            <li [class.grupo]="l.grupo" [class.sub]="l.sub">
-              <label [for]="'prev-' + l.categoriaId" class="nome" [class.forte]="l.grupo">{{
-                l.nome
-              }}</label>
-              @if (l.editavel) {
-                <p-inputnumber
-                  [inputId]="'prev-' + l.categoriaId"
-                  mode="currency"
-                  currency="BRL"
-                  locale="pt-BR"
-                  [min]="0"
-                  size="small"
-                  [ngModel]="valorDe(l.categoriaId)"
-                  (ngModelChange)="editar(l.categoriaId, $event)"
-                  inputStyleClass="num campo-valor"
-                />
-              } @else {
-                <span class="num forte soma">{{ brl(somaDe(l)) }}</span>
-              }
-            </li>
-          } @empty {
-            <li class="aux">Nenhuma categoria ativa.</li>
-          }
-        </ul>
-      </section>
-    }
+    <div class="superficie painel">
+      <app-previsto-por-grupo
+        [blocos]="blocos()"
+        [editados]="editados()"
+        [desabilitado]="salvando()"
+        [comRealizado]="false"
+        (editar)="editar($event.id, $event.valor)"
+      >
+        <p-button
+          acoes
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          [loading]="copiando()"
+          [disabled]="salvando()"
+          (onClick)="confirmarCopia()"
+        >
+          <app-icone [icone]="icones.Copy" />
+          <span>Copiar de {{ nomeDoMesAnterior() }}</span>
+        </p-button>
+      </app-previsto-por-grupo>
+    </div>
 
     <div class="rodape superficie">
       @if (podeRepetir()) {
@@ -106,3 +92,5 @@
     </div>
   }
 </div>
+
+<p-confirmdialog [style]="{ width: 'min(420px, 92vw)' }" />

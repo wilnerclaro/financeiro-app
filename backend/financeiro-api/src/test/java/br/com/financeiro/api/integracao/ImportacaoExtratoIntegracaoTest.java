@@ -12,6 +12,8 @@ import br.com.financeiro.api.importacao.PdfDeTeste;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
@@ -203,6 +205,260 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
     assertThat(saldoAtual(conta, usuario)).isEqualByComparingTo("85");
     consultar("/api/lancamentos-financeiros", usuario)
         .andExpect(jsonPath("$.content.length()").value(1));
+  }
+
+  @Test
+  void deveImportarFaturaDoInterNoCartaoComTodasAsComprasNaFaturaDoPdf() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID banco = criarConta(usuario, "Banco", "100");
+    byte[] faturaSemCartao =
+        faturaInter("20/06/2026", "05 de jun. 2026 PADARIA EXEMPLO - R$ 1.015,90");
+    enviar(usuario, banco, "fatura.pdf", faturaSemCartao)
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.message")
+                .value(
+                    "Este arquivo é a fatura do cartão Inter, e Banco não é um cartão. Cadastre"
+                        + " o cartão em Contas: edite a conta do banco e marque que ela tem"
+                        + " cartão de crédito."));
+    UUID cartao = criarCartao(usuario, "Cartão Inter", 10, 20);
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    LocalDate diaDaPadaria = LocalDate.of(2026, 6, 5);
+    criarLancamentoEm(usuario, cartao, categoria, "DESPESA", "1015.90", diaDaPadaria, null, null)
+        .andExpect(status().isCreated());
+    byte[] fatura =
+        faturaInter(
+            "20/06/2026",
+            "02 de jun. 2026 PAGAMENTO ON LINE - + R$ 500,00",
+            "12 de mar. 2026 LOJA EXEMPLO (Parcela 04 de 05) - R$ 50,00",
+            "05 de jun. 2026 PADARIA EXEMPLO - R$ 1.015,90",
+            "06 de jun. 2026 MERCADO EXEMPLO - R$ 30,00");
+
+    enviar(usuario, banco, "fatura.pdf", fatura)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message", containsString("Em Conta de destino, escolha o cartão")));
+    String json =
+        enviar(usuario, cartao, "fatura.pdf", fatura)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.banco").value("Inter"))
+            .andExpect(jsonPath("$.vencimentoDaFatura").value("2026-06-20"))
+            .andExpect(jsonPath("$.itens.length()").value(4))
+            .andExpect(jsonPath("$.itens[0].importavel").value(false))
+            .andExpect(jsonPath("$.itens[0].motivo", containsString("Pagar fatura")))
+            .andExpect(jsonPath("$.itens[1].data").value("2026-03-12"))
+            .andExpect(jsonPath("$.itens[1].possivelDuplicado").value(false))
+            .andExpect(jsonPath("$.itens[2].possivelDuplicado").value(true))
+            .andExpect(jsonPath("$.itens[3].possivelDuplicado").value(false))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String parcela = JsonPath.read(json, "$.itens[1].identificador");
+    String mercado = JsonPath.read(json, "$.itens[3].identificador");
+    String pagamento = JsonPath.read(json, "$.itens[0].identificador");
+
+    confirmarArquivo(usuario, cartao, fatura, "[" + selecao(pagamento, categoria) + "]")
+        .andExpect(status().isBadRequest());
+    confirmarArquivo(usuario, banco, fatura, "[" + selecao(parcela, categoria) + "]")
+        .andExpect(status().isBadRequest());
+    confirmarArquivo(
+            usuario,
+            cartao,
+            fatura,
+            "[" + selecao(parcela, categoria) + "," + selecao(mercado, categoria) + "]")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(2))
+        .andExpect(jsonPath("$.parcelasFuturas").value(1));
+
+    assertThat(saldoAtual(cartao, usuario)).isEqualByComparingTo("0");
+    assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("100");
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=6", usuario)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.total").value(1095.90))
+        .andExpect(jsonPath("$.lancamentos.length()").value(3))
+        .andExpect(
+            jsonPath("$.lancamentos[?(@.dataCompra == '2026-03-12')].dataVencimento")
+                .value("2026-06-20"))
+        .andExpect(
+            jsonPath("$.lancamentos[?(@.dataCompra == '2026-03-12')].status").value("PENDENTE"))
+        .andExpect(
+            jsonPath("$.lancamentos[?(@.dataCompra == '2026-03-12')].observacao")
+                .value("Importado de fatura PDF"));
+
+    enviar(usuario, cartao, "fatura.pdf", fatura)
+        .andExpect(jsonPath("$.itens[1].jaImportado").value(true))
+        .andExpect(jsonPath("$.itens[3].jaImportado").value(true));
+    enviar(
+            usuario,
+            cartao,
+            "fatura-julho.pdf",
+            faturaInter("20/07/2026", "12 de mar. 2026 LOJA EXEMPLO (Parcela 05 de 05) - R$ 50,00"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.itens[0].jaImportado").value(false))
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(true));
+  }
+
+  @Test
+  void deveCriarAsProximasParcelasSemRepetirAsQueJaExistem() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID cartao = criarCartao(usuario, "Cartão Inter", 10, 20);
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    byte[] julho =
+        faturaInter("20/07/2026", "12 de abr. 2026 LOJA NOVA (Parcela 03 de 04) - R$ 50,00");
+
+    String revisao =
+        enviar(usuario, cartao, "fatura-julho.pdf", julho)
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String terceira = JsonPath.read(revisao, "$.itens[0].identificador");
+    confirmarArquivo(usuario, cartao, julho, "[" + selecao(terceira, categoria) + "]")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(1))
+        .andExpect(jsonPath("$.parcelasFuturas").value(1));
+
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=8", usuario)
+        .andExpect(jsonPath("$.total").value(50.00))
+        .andExpect(jsonPath("$.lancamentos[0].descricao").value("LOJA NOVA (Parcela 04 de 04)"))
+        .andExpect(jsonPath("$.lancamentos[0].dataCompra").value("2026-04-12"))
+        .andExpect(jsonPath("$.lancamentos[0].status").value("PENDENTE"))
+        .andExpect(
+            jsonPath("$.lancamentos[0].observacao")
+                .value("Parcela criada pela importação da fatura PDF"));
+
+    byte[] junho =
+        faturaInter("20/06/2026", "12 de abr. 2026 LOJA NOVA (Parcela 02 de 04) - R$ 50,01");
+    revisao =
+        enviar(usuario, cartao, "fatura-junho.pdf", junho)
+            .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(false))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String segunda = JsonPath.read(revisao, "$.itens[0].identificador");
+    confirmarArquivo(usuario, cartao, junho, "[" + selecao(segunda, categoria) + "]")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(1))
+        .andExpect(jsonPath("$.parcelasFuturas").value(0));
+
+    enviar(
+            usuario,
+            cartao,
+            "fatura-agosto.pdf",
+            faturaInter("20/08/2026", "12 de abr. 2026 LOJA NOVA (Parcela 04 de 04) - R$ 49,99"))
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(true));
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=7", usuario)
+        .andExpect(jsonPath("$.lancamentos.length()").value(1));
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=9", usuario)
+        .andExpect(jsonPath("$.lancamentos.length()").value(0));
+  }
+
+  @Test
+  void deveReconhecerNaFaturaAParcelaLancadaAntes() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID cartao = criarCartao(usuario, "Cartão Inter", 10, 20);
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    LocalDate diaDaCompra = LocalDate.of(2026, 3, 12);
+    criarCompraParcelada(usuario, cartao, categoria, "DESPESA", "200.00", diaDaCompra, 4, null)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.dataVencimento").value("2026-04-20"));
+
+    enviar(
+            usuario,
+            cartao,
+            "fatura-junho.pdf",
+            faturaInter(
+                "20/06/2026",
+                "12 de mar. 2026 LOJA EXEMPLO (Parcela 03 de 04) - R$ 50,00",
+                "12 de mar. 2026 OUTRA LOJA (Parcela 01 de 02) - R$ 50,00"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(true))
+        .andExpect(jsonPath("$.itens[1].possivelDuplicado").value(false));
+    enviar(
+            usuario,
+            cartao,
+            "fatura-julho.pdf",
+            faturaInter("20/07/2026", "12 de mar. 2026 LOJA EXEMPLO (Parcela 04 de 04) - R$ 50,00"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(true));
+    enviar(
+            usuario,
+            cartao,
+            "fatura-agosto.pdf",
+            faturaInter("20/08/2026", "12 de mar. 2026 LOJA EXEMPLO (Parcela 04 de 04) - R$ 50,00"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(false));
+  }
+
+  @Test
+  void deveLevarFaturaAoCartaoLigadoEExtratoAContaQuePagaOCartao() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID banco =
+        idDe(
+            postar(
+                    usuario,
+                    "/api/contas",
+                    """
+                    {"nome":"Inter","tipo":"CONTA_CORRENTE","saldoInicial":100,
+                     "cartao":{"diaFechamento":10,"diaVencimento":20}}
+                    """)
+                .andExpect(status().isCreated()));
+    String cartoes =
+        consultar("/api/contas?tipoConta=CARTAO_CREDITO", usuario)
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    UUID cartao = UUID.fromString(JsonPath.read(cartoes, "$.content[0].id"));
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    byte[] fatura = faturaInter("20/06/2026", "05 de jun. 2026 PADARIA EXEMPLO - R$ 30,00");
+
+    String json =
+        enviar(usuario, banco, "fatura.pdf", fatura)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.contaId").value(cartao.toString()))
+            .andExpect(jsonPath("$.nomeConta").value("Cartão Inter"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String compra = JsonPath.read(json, "$.itens[0].identificador");
+    confirmarArquivo(usuario, banco, fatura, "[" + selecao(compra, categoria) + "]")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(1));
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=6", usuario)
+        .andExpect(jsonPath("$.total").value(30.0));
+    assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("100");
+
+    String extrato = documento(transacao("001", "-15"));
+    revisar(usuario, cartao, extrato)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.contaId").value(banco.toString()))
+        .andExpect(jsonPath("$.nomeConta").value("Inter"));
+    confirmar(
+            usuario,
+            cartao,
+            extrato,
+            "[" + selecao(identificador(usuario, cartao, extrato, 0), categoria) + "]")
+        .andExpect(status().isOk());
+    assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("85");
+  }
+
+  private static byte[] faturaInter(String vencimento, String... movimentos) {
+    List<String> linhas = new ArrayList<>();
+    linhas.add("Despesas da fatura");
+    linhas.add("CARTÃO 1234****5678");
+    linhas.add("Data Movimentação Beneficiário Valor");
+    linhas.addAll(List.of(movimentos));
+    linhas.add("1234****5678 " + vencimento + " R$ 1.095,90");
+    linhas.add("Pontos Loop");
+    return PdfDeTeste.pdf(linhas.toArray(String[]::new));
+  }
+
+  private ResultActions confirmarArquivo(
+      Sessao usuario, UUID conta, byte[] conteudo, String selecoes) throws Exception {
+    return mockMvc.perform(
+        multipart("/api/importacoes/confirmar")
+            .file(new MockMultipartFile("arquivo", "fatura.pdf", "application/pdf", conteudo))
+            .param("contaId", conta.toString())
+            .param("selecoes", selecoes)
+            .header(HttpHeaders.AUTHORIZATION, usuario.bearer()));
   }
 
   private String identificador(Sessao usuario, UUID conta, String arquivo, int indice)

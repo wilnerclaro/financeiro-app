@@ -42,6 +42,60 @@
           fluid
         />
       </div>
+      @if (ehBancaria()) {
+        @if (cartaoLigado(); as cartao) {
+          <p class="medio">Cartão ligado: {{ cartao.nome }}</p>
+        } @else {
+          <span class="alternar">
+            <p-toggleswitch
+              inputId="conta-tem-cartao"
+              name="temCartao"
+              [ngModel]="temCartao()"
+              (ngModelChange)="temCartao.set($event)"
+            />
+            <label for="conta-tem-cartao">Tenho cartão de crédito neste banco</label>
+          </span>
+        }
+        @if (temCartao()) {
+          <div class="duas">
+            <div class="campo">
+              <label for="conta-cartao-fechamento" class="rotulo-campo">Fechamento do cartão</label>
+              <p-inputnumber
+                inputId="conta-cartao-fechamento"
+                name="cartaoFechamento"
+                [min]="1"
+                [max]="28"
+                [ngModel]="cartaoFechamento()"
+                (ngModelChange)="cartaoFechamento.set($event)"
+                fluid
+              />
+            </div>
+            <div class="campo">
+              <label for="conta-cartao-vencimento" class="rotulo-campo">Vencimento do cartão</label>
+              <p-inputnumber
+                inputId="conta-cartao-vencimento"
+                name="cartaoVencimento"
+                [min]="1"
+                [max]="28"
+                [ngModel]="cartaoVencimento()"
+                (ngModelChange)="cartaoVencimento.set($event)"
+                fluid
+              />
+            </div>
+          </div>
+          @if (tentouSalvar() && erros().cartao) {
+            <small class="erro">{{ erros().cartao }}</small>
+          }
+          <p class="aux">
+            @if (cartaoLigado()) {
+              A fatura do cartão é paga por esta conta. Para desligar, edite o cartão.
+            } @else {
+              Criamos o cartão junto, ligado a esta conta. Ao importar, a fatura vai sozinha para
+              ele.
+            }
+          </p>
+        }
+      }
       @if (ehCartao()) {
         <div class="duas">
           <div class="campo">
@@ -72,6 +126,21 @@
         @if (tentouSalvar() && erros().dias) {
           <small class="erro">{{ erros().dias }}</small>
         }
+        <div class="campo">
+          <label for="conta-pagamento" class="rotulo-campo">Conta que paga a fatura</label>
+          <p-select
+            inputId="conta-pagamento"
+            name="contaPagamento"
+            [options]="opcoesDeContaPagamento()"
+            [ngModel]="contaPagamentoId()"
+            (ngModelChange)="contaPagamentoId.set($event ?? null)"
+            [showClear]="true"
+            placeholder="Nenhuma: cartão solto"
+            appendTo="body"
+            fluid
+          />
+          <small class="aux">Com a conta do banco escolhida, o cartão aparece dentro dela.</small>
+        </div>
       }
     }
     @if (modo() !== 'editar') {

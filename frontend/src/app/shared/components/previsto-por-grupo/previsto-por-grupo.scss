@@ -1,10 +1,37 @@
+:host {
+  display: block;
+}
+
 .ferramentas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--e3);
-  margin-bottom: var(--e4);
+  margin-bottom: var(--e3);
+}
+
+.opcao-tipo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e2);
+}
+
+.so-com-valor {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.situacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  margin-bottom: var(--e2);
 }
 
 .busca {
@@ -28,8 +55,17 @@
   border-bottom: 1px solid var(--p-content-border-color);
 }
 
+:host(.sem-realizado) .linha {
+  grid-template-columns: minmax(0, 1fr) 150px;
+}
+
 .linha > :last-child,
 .linha > strong {
+  text-align: right;
+}
+
+:host ::ng-deep .campo-previsto {
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -76,6 +112,36 @@ button.link {
   overflow-wrap: anywhere;
 }
 
+.preenchidos {
+  padding: 1px var(--e2);
+  border-radius: 999px;
+  background: var(--p-content-hover-background);
+  color: var(--p-text-muted-color);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.preenchidos.completo {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+
+.zerado {
+  color: var(--p-text-muted-color);
+  font-weight: 500;
+}
+
+.alterado {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: var(--e1);
+  border-radius: 50%;
+  background: var(--amb);
+  vertical-align: middle;
+}
+
 .seta {
   display: inline-flex;
   flex: none;
@@ -110,7 +176,12 @@ button.link {
     flex-basis: 100%;
   }
 
-  .alternar-todos {
+  .so-com-valor {
+    order: 3;
+  }
+
+  .ferramentas > ::ng-deep [acoes] {
+    order: 4;
     margin-left: auto;
   }
 
@@ -131,6 +202,18 @@ button.link {
 
   .linha > :last-child {
     font-size: 12px;
+  }
+
+  :host(.sem-realizado) .linha {
+    grid-template-columns: minmax(0, 1fr) 130px;
+  }
+
+  :host(.sem-realizado) .linha > :last-child {
+    font-size: inherit;
+  }
+
+  .cab-grupo .nome {
+    flex-wrap: wrap;
   }
 
   .subitem label {

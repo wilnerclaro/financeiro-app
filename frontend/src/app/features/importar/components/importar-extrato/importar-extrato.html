@@ -92,9 +92,15 @@
                   placeholder="Escolha a conta"
                   appendTo="body"
                   fluid
-                />
+                >
+                  <ng-template #item let-opcao>
+                    <span>{{ opcao.label }}</span>
+                    <span class="aux">&nbsp;· {{ opcao.tipo }}</span>
+                  </ng-template>
+                </p-select>
                 <p class="aux">
-                  Conta corrente ou poupança. Nada é lançado antes da sua confirmação.
+                  Escolha a conta do banco: o extrato entra nela e a fatura, no cartão ligado a ela.
+                  Nada é lançado antes da sua confirmação.
                 </p>
               </div>
             </div>
@@ -102,7 +108,7 @@
               <section>
                 <h3 class="titulo-secao">Como baixar do banco</h3>
                 <ol class="como">
-                  <li>No app ou site do banco, abra o extrato da conta e escolha o período.</li>
+                  <li>No app ou site do banco, abra o extrato da conta ou a fatura do cartão.</li>
                   <li>Salve em PDF. No celular, toque em Compartilhar e salve em Arquivos.</li>
                   <li>Envie aqui, revise e confirme o que entra.</li>
                 </ol>
@@ -121,8 +127,10 @@
           </div>
         } @else {
           <div class="revisao">
-            <p class="medio">Cadastre uma conta corrente ou poupança para receber o extrato.</p>
-            <p class="aux">O extrato entra numa conta bancária. Cartão de crédito ainda não.</p>
+            <p class="medio">
+              Cadastre uma conta corrente, poupança ou cartão de crédito para receber o extrato.
+            </p>
+            <p class="aux">O extrato entra numa conta bancária e a fatura, no cartão.</p>
           </div>
         }
       } @else if (etapa() === 'revisar') {
@@ -130,9 +138,15 @@
           <div>
             <h3 id="revisar-titulo" class="titulo-secao">Revise antes de importar</h3>
             <p class="aux">
-              {{ arquivo()?.name }}{{ banco() ? ' · ' + banco() : '' }} · {{ nomeConta() }} ·
+              {{ arquivo()?.name }}{{ banco() ? ' · ' + banco() : '' }} · {{ nomeDestino() }} ·
               {{ linhas().length }} transação(ões)
             </p>
+            @if (vencimentoDaFatura(); as vencimento) {
+              <p class="aux">
+                Fatura com vencimento em {{ dataCompleta(vencimento) }}: todas as compras entram
+                nela, como pendentes, até você pagar a fatura.
+              </p>
+            }
           </div>
           <p class="aux">
             Desmarque o que não deseja importar. O que parece já lançado nesta conta vem desmarcado:
@@ -264,7 +278,13 @@
         <div class="pronto" aria-live="polite">
           <span class="sucesso"><app-icone [icone]="icones.Check" [tamanho]="24" /></span>
           <h3 class="titulo-secao">Importação concluída</h3>
-          <p>{{ resultado()?.importados }} lançamento(s) importado(s) em {{ nomeConta() }}.</p>
+          <p>{{ resultado()?.importados }} lançamento(s) importado(s) em {{ nomeDestino() }}.</p>
+          @if (resultado()?.parcelasFuturas) {
+            <p>
+              {{ resultado()?.parcelasFuturas }} parcela(s) seguinte(s) já lançada(s) nas próximas
+              faturas.
+            </p>
+          }
           <p class="aux">
             {{ resultado()?.ignorados }} item(ns) ignorado(s). O saldo da conta já considera o que
             entrou.

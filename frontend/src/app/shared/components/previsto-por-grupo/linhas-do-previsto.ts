@@ -1,6 +1,6 @@
-import { Categoria, ItemDoOrcamento, PrevistoRealizado } from '../../../../shared/api/api.models';
+import { Categoria, ItemDoOrcamento, PrevistoRealizado } from '../../api/api.models';
 
-export interface LinhaInicial {
+export interface LinhaDoPrevisto {
   id: string;
   nome: string;
   previsto: number;
@@ -21,11 +21,11 @@ interface CategoriaDoOrcamento {
   realizado: number;
 }
 
-export function linhasIniciais(
+export function linhasDoPrevisto(
   categorias: Categoria[],
   relatorio: PrevistoRealizado | null,
   tipo: 'RECEITA' | 'DESPESA',
-): LinhaInicial[] {
+): LinhaDoPrevisto[] {
   const porId = new Map<string, CategoriaDoOrcamento>();
   for (const c of categorias.filter((categoria) => categoria.tipo === tipo)) {
     porId.set(c.id, {
@@ -62,7 +62,7 @@ export function linhasIniciais(
     a.nome.localeCompare(b.nome, 'pt-BR');
   const filhosDe = (id: string) => todas.filter((c) => c.paiId === id).sort(porNome);
 
-  const linhas: LinhaInicial[] = [];
+  const linhas: LinhaDoPrevisto[] = [];
   for (const raiz of todas.filter((c) => !c.paiId || !porId.has(c.paiId)).sort(porNome)) {
     const filhos = filhosDe(raiz.id);
     linhas.push({
@@ -89,4 +89,16 @@ export function linhasIniciais(
     }
   }
   return linhas;
+}
+
+export function totalDoPrevisto(
+  linhas: LinhaDoPrevisto[],
+  editados: ReadonlyMap<string, number>,
+): number {
+  const centavos = (valor: number) => Math.round(valor * 100);
+  const original = linhas.filter((l) => l.raiz).reduce((soma, l) => soma + centavos(l.previsto), 0);
+  const delta = linhas
+    .filter((l) => l.editavel && editados.has(l.id))
+    .reduce((soma, l) => soma + centavos(editados.get(l.id)!) - centavos(l.previsto), 0);
+  return (original + delta) / 100;
 }

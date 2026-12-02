@@ -135,6 +135,21 @@ describe('Contas', () => {
       await recarregar();
     });
 
+    it('mostra o cartão ligado dentro da conta do banco', async () => {
+      const ligado = { ...CARTAO, contaPagamentoId: 'c1', ativa: false };
+      await abrir([CONTAS[0], CONTAS[1], ligado]);
+      const tela = fixture.componentInstance;
+      const el = fixture.nativeElement as HTMLElement;
+      expect(texto(el)).not.toContain('Cartão Roxo');
+      tela['mostrarInativas'].set(true);
+      await fixture.whenStable();
+      expect(tela['visiveis']().map((c) => c.id)).toEqual(['c1', 'c2']);
+      expect(texto(el)).toContain('Cartão de crédito · fecha dia 5 · vence dia 12 · inativo');
+      expect(texto(el)).toContain('A fatura é paga por esta conta.');
+      expect(acoesDe(CONTAS[0])[0].label).toBe('Importar extrato ou fatura');
+      expect(acoesDe(ligado)[0].label).toBe('Reativar');
+    });
+
     it('importa o extrato da conta bancária e recarrega o saldo depois', async () => {
       await abrir();
       const importacao = TestBed.inject(ImportacaoDeExtrato);
@@ -144,6 +159,10 @@ describe('Contas', () => {
       expect(importacao.aberta()).toBe(true);
       expect(importacao.contaSugerida()).toBe(CONTAS[0].id);
       expect(acoesDe(CONTAS[1]).map((a) => a.label)).not.toContain('Importar extrato');
+      const cartao = acoesDe(CONTAS[2]);
+      expect(cartao[0].label).toBe('Importar fatura');
+      cartao[0].command!({});
+      expect(importacao.contaSugerida()).toBe(CONTAS[2].id);
       importacao.registrarConclusao();
       await recarregar();
     });
@@ -198,8 +217,13 @@ describe('Contas', () => {
   describe('diálogo de conta', () => {
     let fixture: ComponentFixture<ContaDialogo>;
 
-    async function abrir(modo: 'criar' | 'editar' | 'saldo', c: typeof CARTAO | null = null) {
+    async function abrir(
+      modo: 'criar' | 'editar' | 'saldo',
+      c: typeof CARTAO | null = null,
+      contas: (typeof CARTAO)[] = [],
+    ) {
       fixture = TestBed.createComponent(ContaDialogo);
+      fixture.componentRef.setInput('contas', contas);
       fixture.componentRef.setInput('conta', c);
       fixture.componentRef.setInput('modo', modo);
       await fixture.whenStable();
@@ -239,11 +263,70 @@ describe('Contas', () => {
         tipo: 'CARTAO_CREDITO',
         diaFechamento: 3,
         diaVencimento: 10,
+        contaPagamentoId: null,
+        cartao: null,
         saldoInicial: 0,
       });
       pedido.flush(CARTAO);
       expect(salvo).toHaveBeenCalledWith(CARTAO);
       expect(tela['titulo']()).toBe('Nova conta');
+    });
+
+    it('cria a conta do banco com o cartão ligado', async () => {
+      const tela = await abrir('criar');
+      tela['nome'].set('Nubank');
+      tela['temCartao'].set(true);
+      await fixture.whenStable();
+      expect(texto(fixture.nativeElement)).toContain('Criamos o cartão junto');
+      tela['salvar']();
+      expect(tela['erros']().cartao).toContain('fechamento');
+      tela['cartaoFechamento'].set(23);
+      tela['cartaoVencimento'].set(1);
+      tela['salvar']();
+      expect(http.expectOne('/api/contas').request.body).toEqual({
+        nome: 'Nubank',
+        tipo: 'CONTA_CORRENTE',
+        diaFechamento: null,
+        diaVencimento: null,
+        contaPagamentoId: null,
+        cartao: { diaFechamento: 23, diaVencimento: 1 },
+        saldoInicial: 0,
+      });
+    });
+
+    it('edita a conta mostrando o cartão ligado e ajusta os dias dele', async () => {
+      const ligado = { ...CARTAO, contaPagamentoId: 'c1' };
+      const tela = await abrir('editar', conta(), [conta(), ligado]);
+      expect(tela['cartaoLigado']()).toEqual(ligado);
+      expect(tela['temCartao']()).toBe(true);
+      expect(texto(fixture.nativeElement)).toContain('Cartão ligado: Cartão Roxo');
+      tela['cartaoVencimento'].set(15);
+      tela['salvar']();
+      expect(http.expectOne('/api/contas/c1').request.body.cartao).toEqual({
+        diaFechamento: 5,
+        diaVencimento: 15,
+      });
+    });
+
+    it('liga o cartão só a conta do banco que ainda não tem cartão', async () => {
+      const poupanca = conta({ id: 'c8', nome: 'Reserva', tipo: 'POUPANCA' });
+      const outro = { ...CARTAO, id: 'c7', nome: 'Platinum', contaPagamentoId: 'c8' };
+      const contas = [conta(), conta({ id: 'c2', tipo: 'DINHEIRO' }), poupanca, CARTAO, outro];
+      const tela = await abrir('editar', CARTAO, contas);
+      expect(tela['opcoesDeContaPagamento']().map((o) => o.value)).toEqual(['c1']);
+      tela['contaPagamentoId'].set('c1');
+      tela['salvar']();
+      expect(http.expectOne('/api/contas/c3').request.body).toEqual({
+        nome: 'Cartão Roxo',
+        tipo: 'CARTAO_CREDITO',
+        diaFechamento: 5,
+        diaVencimento: 12,
+        contaPagamentoId: 'c1',
+        cartao: null,
+      });
+      const proprio = await abrir('editar', outro, contas);
+      expect(proprio['contaPagamentoId']()).toBe('c8');
+      expect(proprio['opcoesDeContaPagamento']().map((o) => o.value)).toEqual(['c1', 'c8']);
     });
 
     it('edita sem mexer no saldo e corrige o saldo inicial', async () => {
@@ -255,6 +338,8 @@ describe('Contas', () => {
         tipo: 'CONTA_CORRENTE',
         diaFechamento: null,
         diaVencimento: null,
+        contaPagamentoId: null,
+        cartao: null,
       });
 
       tela = await abrir('saldo', conta());
@@ -274,10 +359,10 @@ describe('Contas', () => {
   describe('fatura', () => {
     let fixture: ComponentFixture<FaturaDialogo>;
 
-    async function abrir(dados = fatura()) {
+    async function abrir(dados = fatura(), cartao = CARTAO) {
       fixture = TestBed.createComponent(FaturaDialogo);
       fixture.componentRef.setInput('contas', CONTAS);
-      fixture.componentRef.setInput('cartao', CARTAO);
+      fixture.componentRef.setInput('cartao', cartao);
       TestBed.tick();
       http
         .expectOne('/api/lancamentos-financeiros/faturas?contaId=c3&ano=2026&mes=11')
@@ -285,6 +370,11 @@ describe('Contas', () => {
       await fixture.whenStable();
       return fixture.componentInstance;
     }
+
+    it('sugere a conta que paga o cartão ligado', async () => {
+      const tela = await abrir(fatura(), { ...CARTAO, contaPagamentoId: 'c2' });
+      expect(tela['contaPagamentoId']()).toBe('c2');
+    });
 
     it('paga as compras pendentes com a conta escolhida', async () => {
       const tela = await abrir();

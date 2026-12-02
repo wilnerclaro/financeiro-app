@@ -15,6 +15,7 @@ import { Dialog } from 'primeng/dialog';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Observable } from 'rxjs';
 import { Conta, TipoConta } from '../../../../shared/api/api.models';
 import { ContasApi } from '../../../../shared/api/contas-api';
@@ -25,7 +26,7 @@ export type ModoDoDialogo = 'criar' | 'editar' | 'saldo';
 
 @Component({
   selector: 'app-conta-dialogo',
-  imports: [FormsModule, Button, Dialog, InputNumber, InputText, Select],
+  imports: [FormsModule, Button, Dialog, InputNumber, InputText, Select, ToggleSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conta-dialogo.html',
   styles: `
@@ -44,6 +45,12 @@ export type ModoDoDialogo = 'criar' | 'editar' | 'saldo';
     .erro {
       color: var(--des);
     }
+
+    .alternar {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--e2);
+    }
   `,
 })
 export class ContaDialogo {
@@ -52,6 +59,7 @@ export class ContaDialogo {
 
   readonly modo = input<ModoDoDialogo | null>(null);
   readonly conta = input<Conta | null>(null);
+  readonly contas = input<Conta[]>([]);
   readonly fechar = output();
   readonly salvo = output<Conta>();
 
@@ -61,6 +69,10 @@ export class ContaDialogo {
   protected readonly saldoInicial = signal<number | null>(0);
   protected readonly diaFechamento = signal<number | null>(null);
   protected readonly diaVencimento = signal<number | null>(null);
+  protected readonly contaPagamentoId = signal<string | null>(null);
+  protected readonly temCartao = signal(false);
+  protected readonly cartaoFechamento = signal<number | null>(null);
+  protected readonly cartaoVencimento = signal<number | null>(null);
   protected readonly salvando = signal(false);
   protected readonly tentouSalvar = signal(false);
 
@@ -75,6 +87,25 @@ export class ContaDialogo {
     }
   });
   protected readonly ehCartao = computed(() => this.tipo() === 'CARTAO_CREDITO');
+  protected readonly ehBancaria = computed(
+    () => this.tipo() === 'CONTA_CORRENTE' || this.tipo() === 'POUPANCA',
+  );
+  protected readonly cartaoLigado = computed(() => {
+    const conta = this.conta();
+    return conta ? (cartaoAtivoDe(this.contas(), conta.id) ?? null) : null;
+  });
+  protected readonly opcoesDeContaPagamento = computed(() => {
+    const id = this.conta()?.id;
+    return this.contas()
+      .filter(
+        (c) =>
+          c.ativa &&
+          c.id !== id &&
+          (c.tipo === 'CONTA_CORRENTE' || c.tipo === 'POUPANCA') &&
+          (cartaoAtivoDe(this.contas(), c.id)?.id ?? id) === id,
+      )
+      .map((c) => ({ label: c.nome, value: c.id }));
+  });
   protected readonly erros = computed(() => ({
     nome: this.modo() !== 'saldo' && !this.nome().trim() ? 'Informe o nome da conta.' : '',
     saldo:
@@ -82,6 +113,13 @@ export class ContaDialogo {
     dias:
       this.modo() !== 'saldo' && this.ehCartao() && (!this.diaFechamento() || !this.diaVencimento())
         ? 'Cartão de crédito precisa do dia de fechamento e do dia de vencimento.'
+        : '',
+    cartao:
+      this.modo() !== 'saldo' &&
+      this.ehBancaria() &&
+      this.temCartao() &&
+      (!this.cartaoFechamento() || !this.cartaoVencimento())
+        ? 'Informe o dia de fechamento e o dia de vencimento do cartão.'
         : '',
   }));
 
@@ -123,11 +161,18 @@ export class ContaDialogo {
 
   private pedido(): Observable<Conta> {
     const conta = this.conta();
+    const fechamento = this.cartaoFechamento();
+    const vencimento = this.cartaoVencimento();
     const dados = {
       nome: this.nome().trim(),
       tipo: this.tipo(),
       diaFechamento: this.ehCartao() ? this.diaFechamento() : null,
       diaVencimento: this.ehCartao() ? this.diaVencimento() : null,
+      contaPagamentoId: this.ehCartao() ? this.contaPagamentoId() : null,
+      cartao:
+        this.ehBancaria() && this.temCartao() && fechamento && vencimento
+          ? { diaFechamento: fechamento, diaVencimento: vencimento }
+          : null,
     };
     if (this.modo() === 'saldo' && conta) {
       return this.contasApi.corrigirSaldoInicial(conta.id, this.saldoInicial() ?? 0);
@@ -145,8 +190,19 @@ export class ContaDialogo {
     this.saldoInicial.set(conta?.saldoInicial ?? 0);
     this.diaFechamento.set(conta?.diaFechamento ?? null);
     this.diaVencimento.set(conta?.diaVencimento ?? null);
+    this.contaPagamentoId.set(conta?.contaPagamentoId ?? null);
+    const cartao = conta ? cartaoAtivoDe(this.contas(), conta.id) : undefined;
+    this.temCartao.set(!!cartao);
+    this.cartaoFechamento.set(cartao?.diaFechamento ?? null);
+    this.cartaoVencimento.set(cartao?.diaVencimento ?? null);
     if (modo === 'criar') {
       this.nome.set('');
     }
   }
+}
+
+function cartaoAtivoDe(contas: Conta[], contaId: string): Conta | undefined {
+  return contas.find(
+    (c) => c.tipo === 'CARTAO_CREDITO' && c.ativa && c.contaPagamentoId === contaId,
+  );
 }

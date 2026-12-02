@@ -196,6 +196,25 @@ meses **com valor informado**; se nenhum, retornar 0 — não erro.
 Linhas 28/29 e 155/156 apenas reorganizam PREVISTO e REALIZADO lado a lado por
 mês, para gráfico. Não é cálculo novo.
 
+### Compra no cartão de crédito (fora da planilha)
+
+A planilha não tem cartão. Regras decididas pelo Wilner (dezembro de 2026):
+
+- A compra entra na fatura cujo fechamento vem depois da data da compra; o
+  vencimento dessa fatura vira a competência. Fica `PENDENTE` até o Pagar
+  fatura.
+- **Parcelamento** (1 a 24 vezes, só despesa no cartão): cada parcela é um
+  lançamento pendente em uma fatura seguida, a partir da fatura da compra,
+  todas com a data da compra original e "(n/total)" na descrição.
+- Divisão: valor ÷ parcelas truncado em 2 casas; **os centavos que sobram vão
+  para a 1ª parcela** (R$ 100,00 em 3x = 33,34 + 33,33 + 33,33).
+- No Previsto x Realizado **cada parcela conta no mês da fatura dela**, não a
+  compra inteira no mês da compra.
+- Na importação da fatura, a linha "Parcela X de Y" cria as parcelas X+1 a Y
+  nas faturas seguintes, com o mesmo valor da linha. Não cria a parcela que já
+  existe no cartão naquele mês (mesma data da compra e valor com até R$ 0,01 de
+  diferença); a mesma folga vale para marcar a parcela como possível duplicado.
+
 ---
 
 ## Módulo: Carteira de Investimentos

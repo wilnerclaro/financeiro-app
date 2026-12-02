@@ -69,6 +69,10 @@ public class Conta {
   @Column(name = "dia_vencimento")
   private Integer diaVencimento;
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "conta_pagamento_id")
+  private Conta contaPagamento;
+
   @Version
   @Column(nullable = false)
   private Long versao;
@@ -91,6 +95,10 @@ public class Conta {
 
   public boolean ehCartaoDeCredito() {
     return TipoConta.CARTAO_CREDITO.equals(tipo);
+  }
+
+  public boolean ehContaBancaria() {
+    return tipo != null && tipo.ehBancaria();
   }
 
   public boolean ehInvestimento() {

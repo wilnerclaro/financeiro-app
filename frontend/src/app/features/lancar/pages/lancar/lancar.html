@@ -207,6 +207,7 @@
             <p-select
               inputId="conta"
               name="conta"
+              ariaLabel="Conta"
               [options]="opcoesDeConta()"
               [ngModel]="contaId()"
               (ngModelChange)="escolherConta($event)"
@@ -214,6 +215,20 @@
               [invalid]="tentouSalvar() && !!erros().conta"
               fluid
             />
+            @if (podeEscolherCredito()) {
+              <p-selectbutton
+                class="forma-de-pagamento"
+                name="formaDePagamento"
+                ariaLabelledBy="rotulo-forma-de-pagamento"
+                [options]="formasDePagamento"
+                [ngModel]="formaDePagamento()"
+                (ngModelChange)="formaDePagamento.set($event ?? formaDePagamento())"
+                optionLabel="label"
+                optionValue="value"
+                [allowEmpty]="false"
+              />
+              <span id="rotulo-forma-de-pagamento" class="sr-only">Débito ou crédito</span>
+            }
           } @else {
             <p-button
               label="Cadastre uma conta primeiro"
@@ -253,10 +268,22 @@
         </div>
         @if (!ehTransferencia()) {
           <div class="campo pago">
-            @if (ehCartao()) {
+            @if (podeParcelar()) {
+              <label for="parcelas" class="rotulo-campo">Parcelas</label>
+              <p-select
+                inputId="parcelas"
+                name="parcelas"
+                ariaLabel="Parcelas"
+                [options]="opcoesDeParcelas()"
+                [ngModel]="parcelas()"
+                (ngModelChange)="parcelas.set($event ?? 1)"
+                scrollHeight="240px"
+                fluid
+              />
+            } @else if (ehCartao()) {
               <p class="aux dica">
                 <app-icone [icone]="icones.CreditCard" />
-                Entra na fatura do cartão e fica pendente até você pagar a fatura.
+                {{ avisoDoCartao() }}
               </p>
             } @else {
               <label for="pago" class="rotulo-campo">{{ rotuloDoPago() }}</label>
@@ -274,6 +301,13 @@
           </div>
         }
       </div>
+
+      @if (podeParcelar()) {
+        <p class="aux dica">
+          <app-icone [icone]="icones.CreditCard" />
+          {{ avisoDoCartao() }}
+        </p>
+      }
 
       <button
         type="button"

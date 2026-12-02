@@ -6,5 +6,9 @@ public enum TipoConta {
   DINHEIRO,
   INVESTIMENTO,
   CARTAO_CREDITO,
-  OUTRA
+  OUTRA;
+
+  public boolean ehBancaria() {
+    return this == CONTA_CORRENTE || this == POUPANCA;
+  }
 }

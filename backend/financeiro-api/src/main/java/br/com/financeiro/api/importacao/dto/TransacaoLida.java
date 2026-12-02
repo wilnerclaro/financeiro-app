@@ -19,4 +19,8 @@ public record TransacaoLida(
   public TransacaoLida comIdentificador(String novoIdentificador) {
     return new TransacaoLida(novoIdentificador, data, descricao, valor, tipo, motivo);
   }
+
+  public TransacaoLida comMotivo(String novoMotivo) {
+    return new TransacaoLida(identificador, data, descricao, valor, tipo, novoMotivo);
+  }
 }

@@ -8,7 +8,16 @@
     [allowEmpty]="false"
     ariaLabelledBy="rotulo-tipo-previsto"
     class="tipos"
-  />
+  >
+    <ng-template #item let-opcao>
+      <span class="opcao-tipo">
+        <span>{{ opcao.label }}</span>
+        <small class="num" [class]="opcao.value === 'DESPESA' ? 'des' : 'rec'">{{
+          brl(opcao.total)
+        }}</small>
+      </span>
+    </ng-template>
+  </p-selectbutton>
   <span id="rotulo-tipo-previsto" class="sr-only">Mostrar receitas ou despesas</span>
   <p-iconfield iconPosition="left" class="busca">
     <p-inputicon><app-icone [icone]="icones.Search" /></p-inputicon>
@@ -21,7 +30,22 @@
       (ngModelChange)="busca.set($event)"
     />
   </p-iconfield>
-  @if (!buscando() && gruposComFilhos().length) {
+  <div class="so-com-valor">
+    <p-toggleswitch
+      inputId="so-com-valor"
+      [ngModel]="soComValor()"
+      (ngModelChange)="soComValor.set($event)"
+    />
+    <label for="so-com-valor">Só com valor</label>
+  </div>
+  <ng-content select="[acoes]" />
+</div>
+
+<div class="situacao">
+  <span class="aux" aria-live="polite"
+    >{{ preenchimento().comValor }} de {{ preenchimento().total }} categorias com valor</span
+  >
+  @if (!filtrando() && gruposComFilhos().length) {
     <button type="button" class="link alternar-todos" (click)="alternarTodos()">
       {{ todosAbertos() ? 'Fechar todos os grupos' : 'Abrir todos os grupos' }}
     </button>
@@ -30,11 +54,15 @@
 
 <div class="linha cabecalho aux">
   <span>Categoria</span>
-  <span>Previsto</span><span>Realizado</span>
+  <span>Previsto</span>
+  @if (comRealizado()) {
+    <span>Realizado</span>
+  }
 </div>
 
 @for (grupo of grupos(); track grupo.raiz.id) {
   @if (grupo.filhos.length) {
+    @let resumo = resumoDo(grupo);
     <button
       type="button"
       class="linha cab-grupo"
@@ -50,10 +78,16 @@
           [tamanho]="16"
         />
         <span>{{ grupo.raiz.nome }}</span>
-        <small class="aux">{{ grupo.filhos.length }}</small>
+        <small class="preenchidos" [class.completo]="resumo.comValor === resumo.quantidade">{{
+          resumo.comValor
+            ? resumo.comValor + ' de ' + resumo.quantidade + ' com valor'
+            : resumo.quantidade + (resumo.quantidade === 1 ? ' categoria' : ' categorias')
+        }}</small>
       </span>
-      <strong class="num">{{ brl(totalDoGrupo(grupo)) }}</strong>
-      <span class="num aux">{{ brl(grupo.raiz.realizado) }}</span>
+      <strong class="num" [class.zerado]="!resumo.total">{{ brl(resumo.total) }}</strong>
+      @if (comRealizado()) {
+        <span class="num aux">{{ brl(grupo.raiz.realizado) }}</span>
+      }
     </button>
     @if (aberto(grupo)) {
       <div [id]="'filhos-' + grupo.raiz.id">
@@ -74,6 +108,9 @@
           Ver {{ outro.quantidade }} em {{ outro.titulo }}
         </button>
       }
+    } @else if (soComValor()) {
+      <p class="aux">Nenhuma categoria com valor em {{ bloco()?.titulo }}.</p>
+      <button type="button" class="link" (click)="soComValor.set(false)">Mostrar todas</button>
     } @else {
       <p class="aux">Nenhuma categoria disponível.</p>
     }
@@ -82,7 +119,14 @@
 
 <ng-template #linhaTpl let-linha>
   <div class="linha" [class.subitem]="!linha.raiz">
-    <label [for]="'previsto-' + linha.id">{{ linha.nome }}</label>
+    <label [for]="'previsto-' + linha.id"
+      >{{ linha.nome }}
+      @if (alterado(linha)) {
+        <span class="alterado" title="Alterado, ainda não salvo"
+          ><span class="sr-only">(alterado, ainda não salvo)</span></span
+        >
+      }
+    </label>
     @if (linha.editavel) {
       <p-inputnumber
         [inputId]="'previsto-' + linha.id"
@@ -95,12 +139,16 @@
         (ngModelChange)="editar.emit({ id: linha.id, valor: $event })"
         (onFocus)="selecionarValor($event)"
         (click)="selecionarValor($event)"
+        (keydown.enter)="irParaOProximo($event)"
         [disabled]="desabilitado()"
+        inputStyleClass="campo-previsto"
         fluid
       />
     } @else {
       <strong class="num">{{ brl(valor(linha)) }}</strong>
     }
-    <span class="num aux">{{ brl(linha.realizado) }}</span>
+    @if (comRealizado()) {
+      <span class="num aux">{{ brl(linha.realizado) }}</span>
+    }
   </div>
 </ng-template>

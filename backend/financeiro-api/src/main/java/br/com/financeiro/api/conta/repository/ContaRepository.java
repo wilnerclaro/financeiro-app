@@ -108,6 +108,20 @@ public interface ContaRepository extends JpaRepository<Conta, UUID> {
   List<TotalPorTipo> somarPorTipo(@Param("usuarioId") UUID usuarioId);
 
   @Query(
+      """
+            SELECT c
+            FROM Conta c
+            WHERE c.contaPagamento.id = :contaId
+              AND c.usuario.id = :usuarioId
+              AND c.ativa = TRUE
+              AND (:cartaoIgnorado IS NULL OR c.id <> :cartaoIgnorado)
+            """)
+  Optional<Conta> buscarCartaoAtivoLigado(
+      @Param("contaId") UUID contaId,
+      @Param("usuarioId") UUID usuarioId,
+      @Param("cartaoIgnorado") UUID cartaoIgnorado);
+
+  @Query(
       value =
           """
             SELECT EXISTS (SELECT 1 FROM lancamentos_financeiros WHERE conta_id = :contaId)

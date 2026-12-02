@@ -3,14 +3,24 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
-import { InputNumber } from 'primeng/inputnumber';
+import { Copy } from 'lucide';
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Skeleton } from 'primeng/skeleton';
 import { forkJoin, of, switchMap } from 'rxjs';
-import { Categoria, PrevistoRealizado, TipoCategoria } from '../../../../shared/api/api.models';
 import { CategoriasApi } from '../../../../shared/api/categorias-api';
 import { OrcamentoApi } from '../../../../shared/api/orcamento-api';
 import { EsqueletoLista } from '../../../../shared/components/esqueleto/esqueleto-lista';
 import { EstadoErro } from '../../../../shared/components/estado-erro/estado-erro';
+import { Icone } from '../../../../shared/components/icone/icone';
+import {
+  linhasDoPrevisto,
+  totalDoPrevisto,
+} from '../../../../shared/components/previsto-por-grupo/linhas-do-previsto';
+import {
+  BlocoDoPrevisto,
+  PrevistoPorGrupo,
+} from '../../../../shared/components/previsto-por-grupo/previsto-por-grupo';
 import { SeletorMes } from '../../../../shared/components/seletor-mes/seletor-mes';
 import { AGORA } from '../../../../shared/util/agora';
 import { Avisos } from '../../../../shared/util/avisos';
@@ -19,28 +29,22 @@ import { MESES_LONGOS, brl } from '../../../../shared/util/formatacao';
 import { AbasOrcamento } from '../../components/abas-orcamento/abas-orcamento';
 import { valorDe } from '../../../../shared/util/recurso';
 
-interface LinhaDoPrevisto {
-  categoriaId: string;
-  nome: string;
-  grupo: boolean;
-  sub: boolean;
-  editavel: boolean;
-  filhos: string[];
-}
-
 @Component({
   selector: 'app-orcamento-previsto',
   imports: [
     FormsModule,
     Button,
     Checkbox,
-    InputNumber,
+    ConfirmDialog,
     Skeleton,
     EsqueletoLista,
     EstadoErro,
+    Icone,
+    PrevistoPorGrupo,
     SeletorMes,
     AbasOrcamento,
   ],
+  providers: [ConfirmationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './orcamento-previsto.html',
   styleUrl: './orcamento-previsto.scss',
@@ -48,15 +52,21 @@ interface LinhaDoPrevisto {
 export class OrcamentoPrevisto {
   private readonly orcamentoApi = inject(OrcamentoApi);
   private readonly categoriasApi = inject(CategoriasApi);
+  private readonly confirmacao = inject(ConfirmationService);
   private readonly avisos = inject(Avisos);
   private readonly agora = inject(AGORA);
 
+  protected readonly icones = { Copy };
   protected readonly brl = brl;
   protected readonly mes = signal<MesDoAno>(mesAtual(this.agora()));
   protected readonly editados = signal<ReadonlyMap<string, number>>(new Map());
   protected readonly repetirAteDezembro = signal(false);
   protected readonly salvando = signal(false);
+  protected readonly copiando = signal(false);
   protected readonly nomeDoMes = computed(() => MESES_LONGOS[this.mes().mes - 1]);
+  protected readonly nomeDoMesAnterior = computed(
+    () => MESES_LONGOS[somarMeses(this.mes(), -1).mes - 1],
+  );
   protected readonly podeRepetir = computed(() => this.mes().mes < 12);
 
   protected readonly base = rxResource({
@@ -68,15 +78,32 @@ export class OrcamentoPrevisto {
       }),
   });
 
-  private readonly originais = computed(() => this.previstosDe(valorDe(this.base)?.relatorio));
-
-  protected readonly blocos = computed(() => {
-    const categorias = valorDe(this.base)?.categorias ?? [];
+  protected readonly blocos = computed<BlocoDoPrevisto[]>(() => {
+    const dados = valorDe(this.base);
+    const categorias = (dados?.categorias ?? []).filter((c) => c.ativa);
+    const relatorio = dados?.relatorio ?? null;
     return [
-      { tipo: 'DESPESA', titulo: 'Despesas', linhas: this.linhasDo(categorias, 'DESPESA') },
-      { tipo: 'RECEITA', titulo: 'Receitas', linhas: this.linhasDo(categorias, 'RECEITA') },
+      {
+        titulo: 'Despesas',
+        tipo: 'DESPESA',
+        linhas: linhasDoPrevisto(categorias, relatorio, 'DESPESA'),
+      },
+      {
+        titulo: 'Receitas',
+        tipo: 'RECEITA',
+        linhas: linhasDoPrevisto(categorias, relatorio, 'RECEITA'),
+      },
     ];
   });
+
+  private readonly originais = computed(
+    () =>
+      new Map(
+        this.blocos()
+          .flatMap((bloco) => bloco.linhas)
+          .map((linha) => [linha.id, linha.previsto]),
+      ),
+  );
 
   protected readonly alterados = computed(() => {
     const originais = this.originais();
@@ -85,26 +112,12 @@ export class OrcamentoPrevisto {
     );
   });
 
-  protected valorDe(categoriaId: string): number {
-    return this.editados().get(categoriaId) ?? this.originais().get(categoriaId) ?? 0;
-  }
-
   protected readonly totais = computed(() => {
     const [despesas, receitas] = this.blocos().map((bloco) =>
-      bloco.linhas
-        .filter((l) => l.editavel)
-        .reduce((total, l) => total + this.valorDe(l.categoriaId), 0),
+      totalDoPrevisto(bloco.linhas, this.editados()),
     );
-    return { despesas, receitas, sobra: receitas - despesas };
+    return { despesas, receitas, sobra: Math.round((receitas - despesas) * 100) / 100 };
   });
-
-  protected totalDo(tipo: string): number {
-    return tipo === 'DESPESA' ? this.totais().despesas : this.totais().receitas;
-  }
-
-  protected somaDe(linha: LinhaDoPrevisto): number {
-    return linha.filhos.reduce((total, id) => total + this.valorDe(id), 0);
-  }
 
   protected editar(categoriaId: string, valor: number | null): void {
     const editados = new Map(this.editados());
@@ -115,6 +128,17 @@ export class OrcamentoPrevisto {
   protected trocarMes(mes: MesDoAno): void {
     this.mes.set(mes);
     this.editados.set(new Map());
+  }
+
+  protected confirmarCopia(): void {
+    this.confirmacao.confirm({
+      header: `Copiar o previsto de ${this.nomeDoMesAnterior()}?`,
+      message: `Os valores previstos de ${this.nomeDoMesAnterior()} entram em ${this.nomeDoMes()}. Categorias que já têm previsto neste mês ficam como estão.`,
+      acceptLabel: 'Copiar',
+      rejectLabel: 'Voltar',
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      accept: () => this.copiarMesAnterior(),
+    });
   }
 
   protected descartar(): void {
@@ -162,6 +186,30 @@ export class OrcamentoPrevisto {
       });
   }
 
+  private copiarMesAnterior(): void {
+    const origem = somarMeses(this.mes(), -1);
+    this.copiando.set(true);
+    this.orcamentoApi
+      .copiar(origem.ano, origem.mes, [competenciaIso(this.mes())], false)
+      .subscribe({
+        next: (copia) => {
+          this.copiando.set(false);
+          const gravadas = copia.meses.reduce((total, m) => total + m.gravadas, 0);
+          this.avisos.sucesso(
+            'Previsto copiado',
+            gravadas
+              ? `${gravadas} ${gravadas === 1 ? 'categoria recebeu' : 'categorias receberam'} o previsto de ${this.nomeDoMesAnterior()}.`
+              : 'Nenhuma categoria nova para copiar.',
+          );
+          this.base.reload();
+        },
+        error: (erro: unknown) => {
+          this.copiando.set(false);
+          this.avisos.erro('Não foi possível copiar', erro);
+        },
+      });
+  }
+
   private mesesAteDezembro(): string[] {
     const meses: string[] = [];
     for (
@@ -172,46 +220,5 @@ export class OrcamentoPrevisto {
       meses.push(competenciaIso(alvo));
     }
     return meses;
-  }
-
-  private previstosDe(relatorio: PrevistoRealizado | undefined): Map<string, number> {
-    const previstos = new Map<string, number>();
-    for (const bloco of [relatorio?.despesas, relatorio?.receitas]) {
-      for (const grupo of bloco?.grupos ?? []) {
-        previstos.set(grupo.categoriaId, grupo.valores.previsto);
-        for (const sub of grupo.subitens) {
-          previstos.set(sub.categoriaId, sub.valores.previsto);
-        }
-      }
-    }
-    return previstos;
-  }
-
-  private linhasDo(categorias: Categoria[], tipo: TipoCategoria): LinhaDoPrevisto[] {
-    const doTipo = categorias.filter((c) => c.tipo === tipo && c.ativa);
-    const porNome = (a: Categoria, b: Categoria) => a.nome.localeCompare(b.nome, 'pt-BR');
-    const linhas: LinhaDoPrevisto[] = [];
-    for (const grupo of doTipo.filter((c) => !c.categoriaPaiId).sort(porNome)) {
-      const filhos = doTipo.filter((c) => c.categoriaPaiId === grupo.id).sort(porNome);
-      linhas.push({
-        categoriaId: grupo.id,
-        nome: grupo.nome,
-        grupo: filhos.length > 0,
-        sub: false,
-        editavel: filhos.length === 0,
-        filhos: filhos.map((f) => f.id),
-      });
-      for (const filho of filhos) {
-        linhas.push({
-          categoriaId: filho.id,
-          nome: filho.nome,
-          grupo: false,
-          sub: true,
-          editavel: true,
-          filhos: [],
-        });
-      }
-    }
-    return linhas;
   }
 }

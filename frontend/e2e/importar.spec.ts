@@ -47,6 +47,9 @@ test('revisa o PDF do banco, exige categoria e importa sem duplicar itens conhec
       json: {
         formato: 'PDF',
         banco: 'Itaú',
+        vencimentoDaFatura: null,
+        contaId: 'c1',
+        nomeConta: 'Banco Azul',
         moeda: 'BRL',
         itens: [
           {
@@ -91,7 +94,7 @@ test('revisa o PDF do banco, exige categoria e importa sem duplicar itens conhec
     const corpo = rota.request().postData() ?? '';
     expect(corpo).toContain('name="selecoes"');
     expect(corpo).toContain('[{"identificador":"novo","categoriaId":"mercado"}]');
-    await rota.fulfill({ json: { importados: 1, ignorados: 1 } });
+    await rota.fulfill({ json: { importados: 1, ignorados: 1, parcelasFuturas: 0 } });
   });
   await entrar(page);
   await page.goto('/lancamentos');

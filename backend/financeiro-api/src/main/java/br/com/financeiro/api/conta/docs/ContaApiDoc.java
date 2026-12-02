@@ -47,7 +47,9 @@ public interface ContaApiDoc {
 
   @Operation(
       summary = "Atualizar conta",
-      description = "Atualiza nome e tipo. Para inativar ou reativar, use DELETE e PATCH /ativar.")
+      description =
+          "Atualiza nome, tipo, dias da fatura e o cartão ligado. Para inativar ou reativar, use"
+              + " DELETE e PATCH /ativar.")
   @ApiResponse(responseCode = "200", description = "Conta atualizada com sucesso")
   @ApiResponse(responseCode = "400", description = "Requisição inválida ou conta duplicada")
   @ApiResponse(responseCode = "404", description = "Conta não encontrada")
