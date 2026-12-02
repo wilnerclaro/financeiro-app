@@ -468,7 +468,7 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
             jsonPath("$.message").value("Só a fatura do cartão pode ser marcada como paga."));
     assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("100");
 
-    confirmarComPagamento(usuario, banco, fatura, selecoes, banco, "2026-06-15")
+    confirmarComPagamento(usuario, banco, fatura, selecoes, banco, "2026-06-10")
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.importados").value(2))
         .andExpect(jsonPath("$.faturaPaga").value(50.0));
@@ -478,7 +478,12 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
     consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=6", usuario)
         .andExpect(jsonPath("$.lancamentos[0].status").value("PAGO"))
         .andExpect(jsonPath("$.lancamentos[1].status").value("PAGO"))
-        .andExpect(jsonPath("$.lancamentos[0].dataPagamento").value("2026-06-15"));
+        .andExpect(jsonPath("$.lancamentos[0].dataPagamento").value("2026-06-10"));
+
+    revisar(usuario, banco, documento(transacao("002", "-50.00") + transacao("003", "-50.00")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.itens[0].possivelDuplicado").value(true))
+        .andExpect(jsonPath("$.itens[1].possivelDuplicado").value(false));
   }
 
   @Test

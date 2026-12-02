@@ -18,7 +18,9 @@ import br.com.financeiro.api.lancamentofinanceiro.dto.CriarLancamentoFinanceiroR
 import br.com.financeiro.api.lancamentofinanceiro.dto.LancamentoFinanceiroResponse;
 import br.com.financeiro.api.lancamentofinanceiro.dto.PagarFaturaRequest;
 import br.com.financeiro.api.lancamentofinanceiro.enums.StatusLancamentoFinanceiro;
+import br.com.financeiro.api.lancamentofinanceiro.enums.TipoLancamentoFinanceiro;
 import br.com.financeiro.api.lancamentofinanceiro.service.LancamentoFinanceiroService;
+import br.com.financeiro.api.transferencia.service.TransferenciaService;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -69,6 +71,7 @@ public class ImportacaoExtratoService {
   private final ObjectProvider<LeitorDeExtratoCsv> leitoresCsv;
   private final ContaService contaService;
   private final LancamentoFinanceiroService lancamentoService;
+  private final TransferenciaService transferenciaService;
   private final ItemImportadoRepository repository;
   private final ObjectMapper objectMapper;
 
@@ -479,7 +482,32 @@ public class ImportacaoExtratoService {
               .orElseThrow()
               .plusDays(FOLGA_EM_DIAS);
     }
-    return contarLancamentos(usuarioId, contaId, inicio, fim, this::chave);
+    Map<String, Integer> contagem = contarLancamentos(usuarioId, contaId, inicio, fim, this::chave);
+    if (!extrato.ehFatura()) {
+      contarTransferencias(usuarioId, contaId, inicio, fim, contagem);
+    }
+    return contagem;
+  }
+
+  private void contarTransferencias(
+      UUID usuarioId,
+      UUID contaId,
+      LocalDate inicio,
+      LocalDate fim,
+      Map<String, Integer> contagem) {
+    transferenciaService.listar(usuarioId, contaId, inicio, fim, Pageable.unpaged()).stream()
+        .filter(transferencia -> !Boolean.TRUE.equals(transferencia.cancelada()))
+        .forEach(
+            transferencia -> {
+              TipoLancamentoFinanceiro tipo =
+                  contaId.equals(transferencia.contaOrigemId())
+                      ? TipoLancamentoFinanceiro.DESPESA
+                      : TipoLancamentoFinanceiro.RECEITA;
+              contagem.merge(
+                  chave(transferencia.dataTransferencia(), tipo.name(), transferencia.valor()),
+                  1,
+                  Integer::sum);
+            });
   }
 
   private Map<String, Integer> contarLancamentos(
