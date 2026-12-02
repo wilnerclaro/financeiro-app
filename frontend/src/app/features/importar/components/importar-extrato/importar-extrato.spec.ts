@@ -139,6 +139,70 @@ describe('Importar extrato', () => {
     expect(tela()['vencimentoDaFatura']()).toBeNull();
   });
 
+  it('marca a fatura importada como paga pela conta do banco ligada ao cartão', async () => {
+    const nubank = conta({ id: 'c4', nome: 'Nubank' });
+    const cartaoNubank = conta({
+      id: 'c5',
+      nome: 'Cartão Nubank',
+      tipo: 'CARTAO_CREDITO',
+      contaPagamentoId: 'c4',
+    });
+    await abrir([...CONTAS, nubank, cartaoNubank], 'c4');
+    arquivo('fatura.pdf');
+    tela()['revisar']();
+    http.expectOne('/api/importacoes/revisar').flush({
+      formato: 'PDF',
+      banco: 'Inter',
+      vencimentoDaFatura: '2026-12-01',
+      contaId: 'c5',
+      nomeConta: 'Cartão Nubank',
+      moeda: 'BRL',
+      itens: [ITEM],
+    });
+    await fixture.whenStable();
+
+    expect(elemento().textContent).toContain('Esta fatura já foi paga');
+    expect(elemento().textContent).toContain('Marque se já pagou');
+    expect(tela()['contaPagamentoId']()).toBe('c4');
+    expect(tela()['dataPagamento']()).toEqual(new Date(2026, 10, 15));
+    tela()['categorizar']('fit1', 'cat-mercado');
+    tela()['faturaPaga'].set(true);
+    await fixture.whenStable();
+    expect(elemento().textContent).toContain('Pago com');
+    tela()['contaPagamentoId'].set(null);
+    expect(tela()['podeConfirmar']()).toBe(false);
+    tela()['contaPagamentoId'].set('c4');
+    tela()['confirmar']();
+
+    const confirmar = http.expectOne('/api/importacoes/confirmar');
+    expect(confirmar.request.body.get('contaId')).toBe('c4');
+    expect(confirmar.request.body.get('contaPagamentoId')).toBe('c4');
+    expect(confirmar.request.body.get('dataPagamento')).toBe('2026-11-15');
+    confirmar.flush({ importados: 1, ignorados: 0, parcelasFuturas: 0, faturaPaga: 100 });
+    await fixture.whenStable();
+    expect(elemento().textContent?.replace(/\s+/g, ' ')).toContain(
+      'Fatura de R$ 100,00 paga com Nubank.',
+    );
+  });
+
+  it('sugere a data do vencimento já passado e não manda pagamento sem marcar', async () => {
+    await abrir(CONTAS, 'c3');
+    arquivo('fatura.pdf');
+    tela()['revisar']();
+    responderRevisao([ITEM], 'c3', '2026-11-10');
+    await fixture.whenStable();
+    expect(tela()['contaPagamentoId']()).toBe('c1');
+    expect(tela()['dataPagamento']()).toEqual(new Date(2026, 10, 10));
+    tela()['categorizar']('fit1', 'cat-mercado');
+    tela()['confirmar']();
+
+    const confirmar = http.expectOne('/api/importacoes/confirmar');
+    expect(confirmar.request.body.get('contaPagamentoId')).toBeNull();
+    confirmar.flush({ importados: 1, ignorados: 0, parcelasFuturas: 0, faturaPaga: null });
+    await fixture.whenStable();
+    expect(elemento().textContent).not.toContain('paga com');
+  });
+
   it('rejeita outros formatos, arquivos vazios e maiores que 2 MB', async () => {
     await abrir();
     arquivo('planilha.xlsx');

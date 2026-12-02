@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
   @Test
@@ -420,6 +421,67 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
   }
 
   @Test
+  void deveImportarAFaturaJaPagaTirandoOValorDaContaDoBanco() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID banco =
+        idDe(
+            postar(
+                    usuario,
+                    "/api/contas",
+                    """
+                    {"nome":"Inter","tipo":"CONTA_CORRENTE","saldoInicial":100,
+                     "cartao":{"diaFechamento":10,"diaVencimento":20}}
+                    """)
+                .andExpect(status().isCreated()));
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    byte[] fatura =
+        faturaInter(
+            "20/06/2026",
+            "05 de jun. 2026 PADARIA EXEMPLO - R$ 30,00",
+            "06 de jun. 2026 MERCADO EXEMPLO - R$ 20,00");
+    String json =
+        enviar(usuario, banco, "fatura.pdf", fatura).andReturn().getResponse().getContentAsString();
+    UUID cartao = UUID.fromString(JsonPath.read(json, "$.contaId"));
+    String selecoes =
+        "["
+            + selecao(JsonPath.read(json, "$.itens[0].identificador"), categoria)
+            + ","
+            + selecao(JsonPath.read(json, "$.itens[1].identificador"), categoria)
+            + "]";
+
+    confirmarComPagamento(usuario, banco, fatura, selecoes, banco, null)
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.message")
+                .value("Para marcar a fatura como paga, informe a conta e a data."));
+    mockMvc
+        .perform(
+            multipart("/api/importacoes/confirmar")
+                .file(arquivo(documento(transacao("001", "-15"))))
+                .param("contaId", banco.toString())
+                .param("selecoes", "[]")
+                .param("contaPagamentoId", banco.toString())
+                .param("dataPagamento", "2026-06-15")
+                .header(HttpHeaders.AUTHORIZATION, usuario.bearer()))
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.message").value("Só a fatura do cartão pode ser marcada como paga."));
+    assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("100");
+
+    confirmarComPagamento(usuario, banco, fatura, selecoes, banco, "2026-06-15")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(2))
+        .andExpect(jsonPath("$.faturaPaga").value(50.0));
+
+    assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("50");
+    assertThat(saldoAtual(cartao, usuario)).isEqualByComparingTo("0");
+    consultar("/api/lancamentos-financeiros/faturas?contaId=" + cartao + "&ano=2026&mes=6", usuario)
+        .andExpect(jsonPath("$.lancamentos[0].status").value("PAGO"))
+        .andExpect(jsonPath("$.lancamentos[1].status").value("PAGO"))
+        .andExpect(jsonPath("$.lancamentos[0].dataPagamento").value("2026-06-15"));
+  }
+
+  @Test
   void deveLevarFaturaAoCartaoLigadoEExtratoAContaQuePagaOCartao() throws Exception {
     Sessao usuario = criarUsuario();
     UUID banco =
@@ -513,6 +575,27 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
             .file(arquivo(arquivo))
             .param("contaId", conta.toString())
             .header(HttpHeaders.AUTHORIZATION, usuario.bearer()));
+  }
+
+  private ResultActions confirmarComPagamento(
+      Sessao usuario,
+      UUID conta,
+      byte[] conteudo,
+      String selecoes,
+      UUID contaPagamento,
+      String dataPagamento)
+      throws Exception {
+    MockMultipartHttpServletRequestBuilder pedido =
+        multipart("/api/importacoes/confirmar")
+            .file(new MockMultipartFile("arquivo", "fatura.pdf", "application/pdf", conteudo));
+    pedido
+        .param("contaId", conta.toString())
+        .param("selecoes", selecoes)
+        .param("contaPagamentoId", contaPagamento.toString());
+    if (dataPagamento != null) {
+      pedido.param("dataPagamento", dataPagamento);
+    }
+    return mockMvc.perform(pedido.header(HttpHeaders.AUTHORIZATION, usuario.bearer()));
   }
 
   private ResultActions confirmar(Sessao usuario, UUID conta, String arquivo, String selecoes)

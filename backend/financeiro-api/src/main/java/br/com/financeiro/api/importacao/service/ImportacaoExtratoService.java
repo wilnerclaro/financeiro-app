@@ -16,6 +16,7 @@ import br.com.financeiro.api.importacao.enums.FormatoExtrato;
 import br.com.financeiro.api.importacao.repository.ItemImportadoRepository;
 import br.com.financeiro.api.lancamentofinanceiro.dto.CriarLancamentoFinanceiroRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.LancamentoFinanceiroResponse;
+import br.com.financeiro.api.lancamentofinanceiro.dto.PagarFaturaRequest;
 import br.com.financeiro.api.lancamentofinanceiro.enums.StatusLancamentoFinanceiro;
 import br.com.financeiro.api.lancamentofinanceiro.service.LancamentoFinanceiroService;
 import java.io.IOException;
@@ -119,26 +120,22 @@ public class ImportacaoExtratoService {
 
   @Transactional
   public ConfirmacaoImportacaoResponse confirmar(
-      UUID usuarioId, UUID contaEscolhidaId, MultipartFile arquivo, String selecoesJson) {
+      UUID usuarioId,
+      UUID contaEscolhidaId,
+      MultipartFile arquivo,
+      String selecoesJson,
+      UUID contaPagamentoId,
+      LocalDate dataPagamento) {
     Conta escolhida = contaService.buscarContaAtiva(contaEscolhidaId, usuarioId);
     ExtratoLido extrato = ler(arquivo);
     Conta conta = destino(usuarioId, escolhida, extrato);
     UUID contaId = conta.getId();
+    validarPagamento(extrato, contaPagamentoId, dataPagamento);
     List<SelecaoItemExtratoRequest> selecoes = selecoes(selecoesJson);
     Map<String, TransacaoLida> porId =
         extrato.transacoes().stream()
             .collect(Collectors.toMap(TransacaoLida::identificador, Function.identity()));
-    Set<String> escolhidos = new HashSet<>();
-    for (SelecaoItemExtratoRequest selecao : selecoes) {
-      if (selecao == null
-          || selecao.categoriaId() == null
-          || !porId.containsKey(selecao.identificador())
-          || !escolhidos.add(selecao.identificador())
-          || !porId.get(selecao.identificador()).importavel()) {
-        throw new BusinessException(
-            "Revise os itens selecionados e informe uma categoria para cada transação importável.");
-      }
-    }
+    validarSelecoes(selecoes, porId);
     contaService.travar(conta);
     if (!Boolean.TRUE.equals(conta.getAtiva())) {
       throw new BusinessException("A conta informada está inativa.");
@@ -173,8 +170,59 @@ public class ImportacaoExtratoService {
             lancarParcelasSeguintes(usuarioId, contaId, extrato, transacao, selecao.categoriaId());
       }
     }
+    BigDecimal faturaPaga =
+        contaPagamentoId == null
+            ? null
+            : pagarFatura(usuarioId, contaId, extrato, contaPagamentoId, dataPagamento);
     return new ConfirmacaoImportacaoResponse(
-        importados, extrato.transacoes().size() - importados, parcelasFuturas);
+        importados, extrato.transacoes().size() - importados, parcelasFuturas, faturaPaga);
+  }
+
+  private static void validarSelecoes(
+      List<SelecaoItemExtratoRequest> selecoes, Map<String, TransacaoLida> porId) {
+    Set<String> escolhidos = new HashSet<>();
+    for (SelecaoItemExtratoRequest selecao : selecoes) {
+      if (selecao == null
+          || selecao.categoriaId() == null
+          || !porId.containsKey(selecao.identificador())
+          || !escolhidos.add(selecao.identificador())
+          || !porId.get(selecao.identificador()).importavel()) {
+        throw new BusinessException(
+            "Revise os itens selecionados e informe uma categoria para cada transação importável.");
+      }
+    }
+  }
+
+  private BigDecimal pagarFatura(
+      UUID usuarioId,
+      UUID cartaoId,
+      ExtratoLido extrato,
+      UUID contaPagamentoId,
+      LocalDate dataPagamento) {
+    LocalDate vencimento = extrato.vencimentoDaFatura();
+    return lancamentoService
+        .pagarFatura(
+            usuarioId,
+            new PagarFaturaRequest(
+                cartaoId,
+                vencimento.getYear(),
+                vencimento.getMonthValue(),
+                contaPagamentoId,
+                dataPagamento))
+        .total();
+  }
+
+  private static void validarPagamento(
+      ExtratoLido extrato, UUID contaPagamentoId, LocalDate dataPagamento) {
+    if (contaPagamentoId == null && dataPagamento == null) {
+      return;
+    }
+    if (!extrato.ehFatura()) {
+      throw new BusinessException("Só a fatura do cartão pode ser marcada como paga.");
+    }
+    if (contaPagamentoId == null || dataPagamento == null) {
+      throw new BusinessException("Para marcar a fatura como paga, informe a conta e a data.");
+    }
   }
 
   private boolean lancamentoAtivo(UUID usuarioId, ItemImportado item) {

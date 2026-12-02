@@ -5,8 +5,10 @@ import br.com.financeiro.api.importacao.dto.ConfirmacaoImportacaoResponse;
 import br.com.financeiro.api.importacao.dto.RevisaoExtratoResponse;
 import br.com.financeiro.api.importacao.service.ImportacaoExtratoService;
 import br.com.financeiro.api.security.UsuarioLogado;
+import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,7 +36,11 @@ public class ImportacaoExtratoController implements ImportacaoExtratoApiDoc {
       @UsuarioLogado UUID usuarioId,
       @RequestParam UUID contaId,
       @RequestParam MultipartFile arquivo,
-      @RequestParam String selecoes) {
-    return ResponseEntity.ok(service.confirmar(usuarioId, contaId, arquivo, selecoes));
+      @RequestParam String selecoes,
+      @RequestParam(required = false) UUID contaPagamentoId,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate dataPagamento) {
+    return ResponseEntity.ok(
+        service.confirmar(usuarioId, contaId, arquivo, selecoes, contaPagamentoId, dataPagamento));
   }
 }

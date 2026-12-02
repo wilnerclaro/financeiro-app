@@ -12,9 +12,11 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Check, ChevronDown, FileText, Plus, Upload } from 'lucide';
 import { Button } from 'primeng/button';
+import { DatePicker } from 'primeng/datepicker';
 import { Dialog } from 'primeng/dialog';
 import { Select } from 'primeng/select';
 import { Skeleton } from 'primeng/skeleton';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { finalize, forkJoin } from 'rxjs';
 import { mensagemDoErro } from '../../../../core/error-handling/erro-api';
 import { Categoria } from '../../../../shared/api/api.models';
@@ -27,6 +29,8 @@ import {
 } from '../../../../shared/api/importacoes-api';
 import { EstadoErro } from '../../../../shared/components/estado-erro/estado-erro';
 import { Icone } from '../../../../shared/components/icone/icone';
+import { AGORA } from '../../../../shared/util/agora';
+import { deDate, hojeIso, paraDate } from '../../../../shared/util/datas';
 import { brl, dataCompleta, dataCurta } from '../../../../shared/util/formatacao';
 import { valorDe } from '../../../../shared/util/recurso';
 import {
@@ -69,7 +73,18 @@ const LIMITE_EM_BYTES = 2 * 1024 * 1024;
 
 @Component({
   selector: 'app-importar-extrato',
-  imports: [FormsModule, Button, Dialog, Select, Skeleton, EstadoErro, Icone, CategoriaDialogo],
+  imports: [
+    FormsModule,
+    Button,
+    DatePicker,
+    Dialog,
+    Select,
+    Skeleton,
+    ToggleSwitch,
+    EstadoErro,
+    Icone,
+    CategoriaDialogo,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './importar-extrato.html',
   styleUrl: './importar-extrato.scss',
@@ -80,6 +95,7 @@ export class ImportarExtrato {
   private readonly categoriasApi = inject(CategoriasApi);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly agora = inject(AGORA);
   protected readonly importacao = inject(ImportacaoDeExtrato);
 
   protected readonly icones = { Check, ChevronDown, FileText, Plus, Upload };
@@ -100,6 +116,10 @@ export class ImportarExtrato {
   protected readonly recolhidas = signal<ReadonlySet<Tipo>>(new Set());
   protected readonly novaCategoria = signal<NovaCategoria | null>(null);
   protected readonly filtroDaCategoria = signal('');
+  protected readonly faturaPaga = signal(false);
+  protected readonly contaPagamentoId = signal<string | null>(null);
+  protected readonly dataPagamento = signal<Date>(paraDate(hojeIso(this.agora())));
+  protected readonly hoje = paraDate(hojeIso(this.agora()));
   private readonly linhaDaNovaCategoria = signal<string | null>(null);
   private readonly categoriasCriadas = signal<Categoria[]>([]);
 
@@ -127,6 +147,14 @@ export class ImportarExtrato {
     this.contas().map((c) => ({ label: c.nome, value: c.id, tipo: rotuloDoTipo(c.tipo) })),
   );
   protected readonly nomeDestino = signal('');
+  protected readonly opcoesDePagamento = computed(() =>
+    this.contas()
+      .filter((c) => c.tipo === 'CONTA_CORRENTE' || c.tipo === 'POUPANCA')
+      .map((c) => ({ label: c.nome, value: c.id })),
+  );
+  protected readonly nomeDaContaDoPagamento = computed(
+    () => this.contas().find((c) => c.id === this.contaPagamentoId())?.nome ?? '',
+  );
   private readonly categorias = computed(() => {
     const todas = [...(valorDe(this.dados)?.categorias ?? []), ...this.categoriasCriadas()];
     return [...new Map(todas.map((c) => [c.id, c])).values()];
@@ -155,7 +183,11 @@ export class ImportarExtrato {
     () => this.selecionadas().filter((l) => !l.categoriaId).length,
   );
   protected readonly podeConfirmar = computed(
-    () => this.selecionadas().length > 0 && !this.faltamCategorias() && !this.ocupado(),
+    () =>
+      this.selecionadas().length > 0 &&
+      !this.faltamCategorias() &&
+      !this.ocupado() &&
+      (!this.faturaPaga() || !!this.contaPagamentoId()),
   );
   protected readonly secoes = computed<SecaoDoExtrato[]>(() =>
     SECOES.map((secao) => ({
@@ -221,6 +253,7 @@ export class ImportarExtrato {
           this.banco.set(revisao.banco);
           this.vencimentoDaFatura.set(revisao.vencimentoDaFatura);
           this.nomeDestino.set(revisao.nomeConta);
+          this.sugerirPagamento(revisao.contaId, revisao.vencimentoDaFatura);
           this.etapa.set('revisar');
         },
         error: (erro: unknown) => this.erro.set(mensagemDoErro(erro)),
@@ -282,8 +315,13 @@ export class ImportarExtrato {
       identificador: l.identificador,
       categoriaId: l.categoriaId ?? '',
     }));
+    const contaPagamentoId = this.contaPagamentoId();
+    const pagamento =
+      this.vencimentoDaFatura() && this.faturaPaga() && contaPagamentoId
+        ? { contaPagamentoId, dataPagamento: deDate(this.dataPagamento()) }
+        : null;
     this.api
-      .confirmar(arquivo, contaId, selecoes)
+      .confirmar(arquivo, contaId, selecoes, pagamento)
       .pipe(
         finalize(() => this.ocupado.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -317,6 +355,15 @@ export class ImportarExtrato {
     void this.router.navigateByUrl(rota);
   }
 
+  private sugerirPagamento(cartaoId: string, vencimento: string | null): void {
+    const cartao = this.contas().find((c) => c.id === cartaoId);
+    const ligada = this.opcoesDePagamento().find((o) => o.value === cartao?.contaPagamentoId);
+    this.faturaPaga.set(false);
+    this.contaPagamentoId.set((ligada ?? this.opcoesDePagamento()[0])?.value ?? null);
+    const hoje = hojeIso(this.agora());
+    this.dataPagamento.set(paraDate(vencimento && vencimento < hoje ? vencimento : hoje));
+  }
+
   private receberArquivo(arquivo: File | null): boolean {
     this.arquivo.set(null);
     this.erro.set('');
@@ -340,6 +387,7 @@ export class ImportarExtrato {
     this.banco.set(null);
     this.vencimentoDaFatura.set(null);
     this.nomeDestino.set('');
+    this.faturaPaga.set(false);
     this.resultado.set(null);
     this.recolhidas.set(new Set());
     this.categoriasCriadas.set([]);

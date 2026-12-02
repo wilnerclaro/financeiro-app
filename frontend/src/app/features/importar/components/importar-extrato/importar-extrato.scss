@@ -309,3 +309,29 @@ h4 {
     justify-content: flex-end;
   }
 }
+
+.pagamento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  padding: var(--e4);
+}
+
+.alternar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+}
+
+.duas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e4);
+}
+
+@media (max-width: 560px) {
+  .duas {
+    grid-template-columns: 1fr;
+  }
+}
