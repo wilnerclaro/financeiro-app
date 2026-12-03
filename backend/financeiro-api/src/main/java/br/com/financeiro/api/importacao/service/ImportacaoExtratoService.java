@@ -16,8 +16,11 @@ import br.com.financeiro.api.importacao.enums.FormatoExtrato;
 import br.com.financeiro.api.importacao.repository.ItemImportadoRepository;
 import br.com.financeiro.api.lancamentofinanceiro.dto.CriarLancamentoFinanceiroRequest;
 import br.com.financeiro.api.lancamentofinanceiro.dto.LancamentoFinanceiroResponse;
+import br.com.financeiro.api.lancamentofinanceiro.dto.PagarFaturaRequest;
 import br.com.financeiro.api.lancamentofinanceiro.enums.StatusLancamentoFinanceiro;
+import br.com.financeiro.api.lancamentofinanceiro.enums.TipoLancamentoFinanceiro;
 import br.com.financeiro.api.lancamentofinanceiro.service.LancamentoFinanceiroService;
+import br.com.financeiro.api.transferencia.service.TransferenciaService;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -36,6 +39,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -67,6 +71,7 @@ public class ImportacaoExtratoService {
   private final ObjectProvider<LeitorDeExtratoCsv> leitoresCsv;
   private final ContaService contaService;
   private final LancamentoFinanceiroService lancamentoService;
+  private final TransferenciaService transferenciaService;
   private final ItemImportadoRepository repository;
   private final ObjectMapper objectMapper;
 
@@ -81,8 +86,10 @@ public class ImportacaoExtratoService {
     Set<String> jaImportados = new HashSet<>();
     Map<String, Integer> semPar = lancamentosDaConta(usuarioId, contaId, extrato);
     for (TransacaoLida transacao : transacoes) {
-      if (repository.existsByUsuarioIdAndContaIdAndIdentificador(
-          usuarioId, contaId, transacao.identificador())) {
+      Optional<ItemImportado> item =
+          repository.findByUsuarioIdAndContaIdAndIdentificador(
+              usuarioId, contaId, transacao.identificador());
+      if (item.isPresent() && lancamentoAtivo(usuarioId, item.get())) {
         jaImportados.add(transacao.identificador());
         consumirParecido(semPar, "", transacao);
       }
@@ -116,15 +123,66 @@ public class ImportacaoExtratoService {
 
   @Transactional
   public ConfirmacaoImportacaoResponse confirmar(
-      UUID usuarioId, UUID contaEscolhidaId, MultipartFile arquivo, String selecoesJson) {
+      UUID usuarioId,
+      UUID contaEscolhidaId,
+      MultipartFile arquivo,
+      String selecoesJson,
+      UUID contaPagamentoId,
+      LocalDate dataPagamento) {
     Conta escolhida = contaService.buscarContaAtiva(contaEscolhidaId, usuarioId);
     ExtratoLido extrato = ler(arquivo);
     Conta conta = destino(usuarioId, escolhida, extrato);
     UUID contaId = conta.getId();
+    validarPagamento(extrato, contaPagamentoId, dataPagamento);
     List<SelecaoItemExtratoRequest> selecoes = selecoes(selecoesJson);
     Map<String, TransacaoLida> porId =
         extrato.transacoes().stream()
             .collect(Collectors.toMap(TransacaoLida::identificador, Function.identity()));
+    validarSelecoes(selecoes, porId);
+    contaService.travar(conta);
+    if (!Boolean.TRUE.equals(conta.getAtiva())) {
+      throw new BusinessException("A conta informada está inativa.");
+    }
+    validarTipo(conta, extrato);
+    int importados = 0;
+    int parcelasFuturas = 0;
+    for (SelecaoItemExtratoRequest selecao : selecoes) {
+      TransacaoLida transacao = porId.get(selecao.identificador());
+      Optional<ItemImportado> anterior =
+          repository.findByUsuarioIdAndContaIdAndIdentificador(
+              usuarioId, contaId, transacao.identificador());
+      if (anterior.isPresent() && lancamentoAtivo(usuarioId, anterior.get())) {
+        continue;
+      }
+      LancamentoFinanceiroResponse lancamento =
+          lancar(usuarioId, contaId, extrato, transacao, selecao);
+      ItemImportado item =
+          anterior.orElseGet(
+              () ->
+                  ItemImportado.builder()
+                      .usuarioId(usuarioId)
+                      .contaId(contaId)
+                      .identificador(transacao.identificador())
+                      .build());
+      item.setFormato(extrato.formato());
+      item.setLancamentoId(lancamento.id());
+      repository.saveAndFlush(item);
+      importados++;
+      if (extrato.ehFatura()) {
+        parcelasFuturas +=
+            lancarParcelasSeguintes(usuarioId, contaId, extrato, transacao, selecao.categoriaId());
+      }
+    }
+    BigDecimal faturaPaga =
+        contaPagamentoId == null
+            ? null
+            : pagarFatura(usuarioId, contaId, extrato, contaPagamentoId, dataPagamento);
+    return new ConfirmacaoImportacaoResponse(
+        importados, extrato.transacoes().size() - importados, parcelasFuturas, faturaPaga);
+  }
+
+  private static void validarSelecoes(
+      List<SelecaoItemExtratoRequest> selecoes, Map<String, TransacaoLida> porId) {
     Set<String> escolhidos = new HashSet<>();
     for (SelecaoItemExtratoRequest selecao : selecoes) {
       if (selecao == null
@@ -136,37 +194,43 @@ public class ImportacaoExtratoService {
             "Revise os itens selecionados e informe uma categoria para cada transação importável.");
       }
     }
-    contaService.travar(conta);
-    if (!Boolean.TRUE.equals(conta.getAtiva())) {
-      throw new BusinessException("A conta informada está inativa.");
+  }
+
+  private BigDecimal pagarFatura(
+      UUID usuarioId,
+      UUID cartaoId,
+      ExtratoLido extrato,
+      UUID contaPagamentoId,
+      LocalDate dataPagamento) {
+    LocalDate vencimento = extrato.vencimentoDaFatura();
+    return lancamentoService
+        .pagarFatura(
+            usuarioId,
+            new PagarFaturaRequest(
+                cartaoId,
+                vencimento.getYear(),
+                vencimento.getMonthValue(),
+                contaPagamentoId,
+                dataPagamento))
+        .total();
+  }
+
+  private static void validarPagamento(
+      ExtratoLido extrato, UUID contaPagamentoId, LocalDate dataPagamento) {
+    if (contaPagamentoId == null && dataPagamento == null) {
+      return;
     }
-    validarTipo(conta, extrato);
-    int importados = 0;
-    int parcelasFuturas = 0;
-    for (SelecaoItemExtratoRequest selecao : selecoes) {
-      TransacaoLida transacao = porId.get(selecao.identificador());
-      if (repository.existsByUsuarioIdAndContaIdAndIdentificador(
-          usuarioId, contaId, transacao.identificador())) {
-        continue;
-      }
-      LancamentoFinanceiroResponse lancamento =
-          lancar(usuarioId, contaId, extrato, transacao, selecao);
-      repository.saveAndFlush(
-          ItemImportado.builder()
-              .usuarioId(usuarioId)
-              .contaId(contaId)
-              .identificador(transacao.identificador())
-              .formato(extrato.formato())
-              .lancamentoId(lancamento.id())
-              .build());
-      importados++;
-      if (extrato.ehFatura()) {
-        parcelasFuturas +=
-            lancarParcelasSeguintes(usuarioId, contaId, extrato, transacao, selecao.categoriaId());
-      }
+    if (!extrato.ehFatura()) {
+      throw new BusinessException("Só a fatura do cartão pode ser marcada como paga.");
     }
-    return new ConfirmacaoImportacaoResponse(
-        importados, extrato.transacoes().size() - importados, parcelasFuturas);
+    if (contaPagamentoId == null || dataPagamento == null) {
+      throw new BusinessException("Para marcar a fatura como paga, informe a conta e a data.");
+    }
+  }
+
+  private boolean lancamentoAtivo(UUID usuarioId, ItemImportado item) {
+    return lancamentoService.buscarPorId(item.getLancamentoId(), usuarioId).status()
+        != StatusLancamentoFinanceiro.CANCELADO;
   }
 
   private int lancarParcelasSeguintes(
@@ -418,7 +482,32 @@ public class ImportacaoExtratoService {
               .orElseThrow()
               .plusDays(FOLGA_EM_DIAS);
     }
-    return contarLancamentos(usuarioId, contaId, inicio, fim, this::chave);
+    Map<String, Integer> contagem = contarLancamentos(usuarioId, contaId, inicio, fim, this::chave);
+    if (!extrato.ehFatura()) {
+      contarTransferencias(usuarioId, contaId, inicio, fim, contagem);
+    }
+    return contagem;
+  }
+
+  private void contarTransferencias(
+      UUID usuarioId,
+      UUID contaId,
+      LocalDate inicio,
+      LocalDate fim,
+      Map<String, Integer> contagem) {
+    transferenciaService.listar(usuarioId, contaId, inicio, fim, Pageable.unpaged()).stream()
+        .filter(transferencia -> !Boolean.TRUE.equals(transferencia.cancelada()))
+        .forEach(
+            transferencia -> {
+              TipoLancamentoFinanceiro tipo =
+                  contaId.equals(transferencia.contaOrigemId())
+                      ? TipoLancamentoFinanceiro.DESPESA
+                      : TipoLancamentoFinanceiro.RECEITA;
+              contagem.merge(
+                  chave(transferencia.dataTransferencia(), tipo.name(), transferencia.valor()),
+                  1,
+                  Integer::sum);
+            });
   }
 
   private Map<String, Integer> contarLancamentos(

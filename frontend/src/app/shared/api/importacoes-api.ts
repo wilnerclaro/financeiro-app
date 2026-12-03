@@ -35,6 +35,12 @@ export interface ResultadoImportacao {
   importados: number;
   ignorados: number;
   parcelasFuturas: number;
+  faturaPaga: number | null;
+}
+
+export interface PagamentoDaFatura {
+  contaPagamentoId: string;
+  dataPagamento: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -52,9 +58,14 @@ export class ImportacoesApi {
     arquivo: File,
     contaId: string,
     selecoes: SelecaoItemExtrato[],
+    pagamento: PagamentoDaFatura | null = null,
   ): Observable<ResultadoImportacao> {
     const formulario = this.formulario(arquivo, contaId);
     formulario.append('selecoes', JSON.stringify(selecoes));
+    if (pagamento) {
+      formulario.append('contaPagamentoId', pagamento.contaPagamentoId);
+      formulario.append('dataPagamento', pagamento.dataPagamento);
+    }
     return this.http.post<ResultadoImportacao>('/api/importacoes/confirmar', formulario);
   }
 

@@ -37,7 +37,9 @@ com o Independenciômetro e o total investido). Conta de investimento lança o
 rendimento pelo saldo do banco (`/api/lancamentos-financeiros/rendimentos`).
 `importacao` lê extrato de conta (OFX, CSV e PDF) e a fatura do cartão Inter em
 PDF: a fatura só entra num cartão, toda compra vai para a fatura do PDF como
-pendente (com a data da compra) e o pagamento da fatura anterior fica de fora.
+pendente (com a data da compra) e o pagamento da fatura anterior fica de fora;
+na confirmação, a fatura pode ser marcada como paga (conta e data), como no
+Pagar fatura.
 Cartão pode ser ligado a uma conta corrente ou poupança (`conta_pagamento_id`,
 V22, um cartão ativo por conta): nasce junto com a conta, aparece dentro dela e
 recebe a fatura importada pela conta. Compra no cartão pode ser parcelada (`parcelas`, 1 a

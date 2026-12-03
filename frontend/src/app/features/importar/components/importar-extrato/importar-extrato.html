@@ -148,6 +148,57 @@
               </p>
             }
           </div>
+          @if (vencimentoDaFatura()) {
+            <div class="pagamento superficie">
+              <div class="alternar">
+                <label for="fatura-paga" class="medio">Esta fatura já foi paga</label>
+                <p-toggleswitch
+                  inputId="fatura-paga"
+                  name="faturaPaga"
+                  [ngModel]="faturaPaga()"
+                  (ngModelChange)="faturaPaga.set($event)"
+                />
+              </div>
+              @if (faturaPaga()) {
+                <div class="duas">
+                  <div class="campo">
+                    <label for="conta-pagamento" class="rotulo-campo">Pago com</label>
+                    <p-select
+                      inputId="conta-pagamento"
+                      name="contaPagamento"
+                      ariaLabel="Pago com"
+                      [options]="opcoesDePagamento()"
+                      [ngModel]="contaPagamentoId()"
+                      (ngModelChange)="contaPagamentoId.set($event)"
+                      placeholder="Escolha a conta"
+                      emptyMessage="Cadastre uma conta corrente ou poupança"
+                      fluid
+                    />
+                  </div>
+                  <div class="campo">
+                    <label for="data-pagamento" class="rotulo-campo">Data do pagamento</label>
+                    <p-datepicker
+                      inputId="data-pagamento"
+                      name="dataPagamento"
+                      [ngModel]="dataPagamento()"
+                      (ngModelChange)="dataPagamento.set($event ?? dataPagamento())"
+                      [maxDate]="hoje"
+                      dateFormat="dd/mm/yy"
+                      [showIcon]="true"
+                      iconDisplay="input"
+                      appendTo="body"
+                      fluid
+                    />
+                  </div>
+                </div>
+                <p class="aux">
+                  As compras desta fatura ficam pagas e o valor total sai da conta escolhida.
+                </p>
+              } @else {
+                <p class="aux">Marque se já pagou: o valor sai da conta do banco na hora.</p>
+              }
+            </div>
+          }
           <p class="aux">
             Desmarque o que não deseja importar. O que parece já lançado nesta conta vem desmarcado:
             marque só se for outra transação.
@@ -279,6 +330,9 @@
           <span class="sucesso"><app-icone [icone]="icones.Check" [tamanho]="24" /></span>
           <h3 class="titulo-secao">Importação concluída</h3>
           <p>{{ resultado()?.importados }} lançamento(s) importado(s) em {{ nomeDestino() }}.</p>
+          @if (resultado()?.faturaPaga; as faturaPaga) {
+            <p>Fatura de {{ brl(faturaPaga) }} paga com {{ nomeDaContaDoPagamento() }}.</p>
+          }
           @if (resultado()?.parcelasFuturas) {
             <p>
               {{ resultado()?.parcelasFuturas }} parcela(s) seguinte(s) já lançada(s) nas próximas
