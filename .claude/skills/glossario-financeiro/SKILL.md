@@ -219,6 +219,10 @@ A planilha não tem cartão. Regras decididas pelo Wilner (dezembro de 2026):
   anterior. Na parcela X acima de 12, o limite é o fechamento menos X−1 meses.
   A coluna antes da data (1, 2, 3) é ignorada e o "NN/NN" vira "(Parcela NN de
   NN)".
+- A fatura do Nubank traz a data como "26 ABR". O ano vem da data de emissão
+  ("EMISSÃO E ENVIO 27 MAI 2026"); depois dela, é do ano anterior. O final do
+  cartão ("•••• 9774") sai da descrição e "- Parcela 4/4" vira "(Parcela 04 de
+  04)". Pagamento e estorno vêm com "−R$" e não são importados.
 
 ---
 

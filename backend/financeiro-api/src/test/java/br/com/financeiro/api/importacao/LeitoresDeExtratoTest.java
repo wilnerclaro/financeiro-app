@@ -10,6 +10,7 @@ import br.com.financeiro.api.importacao.service.ConversorDeExtratoService;
 import br.com.financeiro.api.importacao.service.LeitorCsvInterService;
 import br.com.financeiro.api.importacao.service.LeitorCsvSantanderService;
 import br.com.financeiro.api.importacao.service.LeitorPdfFaturaInterService;
+import br.com.financeiro.api.importacao.service.LeitorPdfFaturaNubankService;
 import br.com.financeiro.api.importacao.service.LeitorPdfFaturaSantanderService;
 import br.com.financeiro.api.importacao.service.LeitorPdfInterService;
 import br.com.financeiro.api.importacao.service.LeitorPdfItauService;
@@ -40,6 +41,8 @@ class LeitoresDeExtratoTest {
       new LeitorPdfFaturaInterService(conversor);
   private final LeitorPdfFaturaSantanderService faturaSantander =
       new LeitorPdfFaturaSantanderService(conversor);
+  private final LeitorPdfFaturaNubankService faturaNubank =
+      new LeitorPdfFaturaNubankService(conversor);
   private final LeitorCsvSantanderService santanderCsv = new LeitorCsvSantanderService(tabela);
   private final LeitorCsvInterService interCsv = new LeitorCsvInterService(tabela);
 
@@ -513,5 +516,102 @@ class LeitoresDeExtratoTest {
                     "17/06 LOJA EXEMPLO 20,00")))
         .extracting(TransacaoLida::data)
         .containsExactly(LocalDate.of(2026, 6, 16), LocalDate.of(2025, 6, 17));
+  }
+
+  @Test
+  void leFaturaDoCartaoNubankComParcelaPagamentoECredito() {
+    List<String> linhas =
+        List.of(
+            "Olá, Fulano.",
+            "Data de vencimento: 10 JUN 2026",
+            "Período vigente: 26 ABR a 27 MAI",
+            "FATURA 10 JUN 2026 EMISSÃO E ENVIO 03 JUN 2026",
+            "Nu Pagamentos S.A. SAC 4020 0182",
+            "TRANSAÇÕES DE 04 MAI A 03 JUN",
+            "Fulano de Tal R$ 1.623,00",
+            "04 MAI •••• 9774 Loja Exemplo - Parcela 4/4 R$ 503,00",
+            "20 MAI •••• 9774 Openai *Chatgpt R$ 1.110,59",
+            "USD 20,00",
+            "Conversão: US$ 1 = R$ 5,55",
+            "21 MAI Estorno de \"Loja Exemplo\" −R$ 10,00",
+            "31 DEZ •••• 9774 Compra do Ano Passado R$ 9,41",
+            "Pagamentos -R$ 503,00",
+            "05 MAI Pagamento em 05 MAI −R$ 503,00",
+            "Como assegurado pela Resolução CMN nº 5.112 de 21/12/2023, o valor total");
+    assertThat(faturaNubank.reconhece(linhas)).isTrue();
+    assertThat(faturaNubank.banco()).isEqualTo("Nubank");
+    assertThat(faturaNubank.vencimentoDaFatura(linhas)).isEqualTo(LocalDate.of(2026, 6, 10));
+    assertThat(faturaNubank.ler(linhas))
+        .extracting(
+            TransacaoLida::data,
+            TransacaoLida::descricao,
+            TransacaoLida::valor,
+            TransacaoLida::tipo,
+            TransacaoLida::motivo)
+        .containsExactly(
+            tuple(
+                LocalDate.of(2026, 5, 4),
+                "Loja Exemplo (Parcela 04 de 04)",
+                new BigDecimal("503.00"),
+                DESPESA,
+                null),
+            tuple(
+                LocalDate.of(2026, 5, 20),
+                "Openai *Chatgpt",
+                new BigDecimal("1110.59"),
+                DESPESA,
+                null),
+            tuple(
+                LocalDate.of(2026, 5, 21),
+                "Estorno de \"Loja Exemplo\"",
+                new BigDecimal("10.00"),
+                RECEITA,
+                "Crédito na fatura: revise e registre manualmente."),
+            tuple(
+                LocalDate.of(2025, 12, 31),
+                "Compra do Ano Passado",
+                new BigDecimal("9.41"),
+                DESPESA,
+                null),
+            tuple(
+                LocalDate.of(2026, 5, 5),
+                "Pagamento em 05 MAI",
+                new BigDecimal("503.00"),
+                RECEITA,
+                "Pagamento da fatura anterior: registre pelo Pagar fatura."));
+  }
+
+  @Test
+  void naoConfundeFaturaDoNubankComOutrosArquivos() {
+    List<String> fatura =
+        List.of("Data de vencimento: 03 JUN 2026", "Nu Pagamentos S.A.", "TRANSAÇÕES DE 26 ABR");
+    assertThat(faturaNubank.reconhece(fatura)).isTrue();
+    assertThat(faturaInter.reconhece(fatura)).isFalse();
+    assertThat(faturaSantander.reconhece(fatura)).isFalse();
+    assertThat(santanderPdf.reconhece(fatura)).isFalse();
+    assertThat(itau.reconhece(fatura)).isFalse();
+    assertThat(interPdf.reconhece(fatura)).isFalse();
+    assertThat(faturaNubank.reconhece(List.of("TRANSAÇÕES DE 26 ABR", "Banco Exemplo"))).isFalse();
+    assertThat(faturaNubank.reconhece(List.of("Nubank", "Extrato"))).isFalse();
+    assertThatThrownBy(() -> faturaNubank.vencimentoDaFatura(List.of("Nubank")))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining("vencimento");
+    assertThat(
+            faturaNubank.ler(
+                List.of(
+                    "Data de vencimento: 03 JUN 2026",
+                    "TRANSAÇÕES DE 26 ABR A 27 MAI",
+                    "02 JUN Compra Depois do Vencimento R$ 1,00")))
+        .extracting(TransacaoLida::data)
+        .containsExactly(LocalDate.of(2026, 6, 2));
+    assertThatThrownBy(
+            () ->
+                faturaNubank.ler(
+                    List.of(
+                        "Data de vencimento: 03 JUN 2026",
+                        "TRANSAÇÕES DE 26 ABR A 27 MAI",
+                        "02 XYZ Loja R$ 1,00")))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining("data inválida");
   }
 }

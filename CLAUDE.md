@@ -35,9 +35,9 @@ limite a partir de 90% do previsto),
 `meta` (metas e sonhos) e `dashboardfinanceiro` (resumo mensal e tela Início
 com o Independenciômetro e o total investido). Conta de investimento lança o
 rendimento pelo saldo do banco (`/api/lancamentos-financeiros/rendimentos`).
-`importacao` lê extrato de conta (OFX, CSV e PDF) e a fatura do cartão Inter e
-Santander em PDF (a do Santander é lida na ordem do arquivo, e a data sem ano
-vem do fechamento: depois dele, é do ano anterior): a fatura só entra num cartão, toda compra vai para a fatura do PDF como
+`importacao` lê extrato de conta (OFX, CSV e PDF) e a fatura do cartão Inter,
+Santander e Nubank em PDF (a do Santander é lida na ordem do arquivo; nas duas
+últimas a data sem ano vem do fechamento: depois dele, é do ano anterior): a fatura só entra num cartão, toda compra vai para a fatura do PDF como
 pendente (com a data da compra) e o pagamento da fatura anterior fica de fora;
 na confirmação, a fatura pode ser marcada como paga (conta e data), como no
 Pagar fatura.
