@@ -10,6 +10,7 @@ import br.com.financeiro.api.importacao.service.ConversorDeExtratoService;
 import br.com.financeiro.api.importacao.service.LeitorCsvInterService;
 import br.com.financeiro.api.importacao.service.LeitorCsvSantanderService;
 import br.com.financeiro.api.importacao.service.LeitorPdfFaturaInterService;
+import br.com.financeiro.api.importacao.service.LeitorPdfFaturaSantanderService;
 import br.com.financeiro.api.importacao.service.LeitorPdfInterService;
 import br.com.financeiro.api.importacao.service.LeitorPdfItauService;
 import br.com.financeiro.api.importacao.service.LeitorPdfSantanderService;
@@ -37,6 +38,8 @@ class LeitoresDeExtratoTest {
   private final LeitorPdfInterService interPdf = new LeitorPdfInterService(conversor);
   private final LeitorPdfFaturaInterService faturaInter =
       new LeitorPdfFaturaInterService(conversor);
+  private final LeitorPdfFaturaSantanderService faturaSantander =
+      new LeitorPdfFaturaSantanderService(conversor);
   private final LeitorCsvSantanderService santanderCsv = new LeitorCsvSantanderService(tabela);
   private final LeitorCsvInterService interCsv = new LeitorCsvInterService(tabela);
 
@@ -387,5 +390,128 @@ class LeitoresDeExtratoTest {
     assertThatThrownBy(() -> faturaInter.ler(List.of("03 de xyz. 2026 LOJA - R$ 1,00")))
         .isInstanceOf(BusinessException.class)
         .hasMessageContaining("data inválida");
+  }
+
+  @Test
+  void leFaturaDoCartaoSantanderComParcelasDoAnoAnteriorECreditos() {
+    List<String> linhas =
+        List.of(
+            "Olá, Fulano! Esta é a fatura do seu cartão SANTANDER",
+            "realizados até 09/06.",
+            "Total a Pagar",
+            "R$ 1.234,56",
+            "Vencimento",
+            "16/06/2026",
+            "Detalhamento da Fatura",
+            "FULANO DE TAL - 5155 XXXX XXXX 2461",
+            "Pagamento e Demais Créditos",
+            "Compra Data Descrição Parcela R$ US$",
+            "15/05 PAGAMENTO DE FATURA-INTERNET -4.754,87",
+            "20/05 ESTORNO LOJA EXEMPLO -10,00",
+            "Parcelamentos",
+            "Compra Data Descrição Parcela R$ US$",
+            "2 15/10 AZULVIA*LTHQWF4000FD9 08/10 962,33",
+            "10/06 PG *DIETAAI ASSINATURA 12/12 19,90",
+            "01/03 LOJA EXEMPLO 14/18 50,00",
+            "Despesas",
+            "Compra Data Descrição Parcela R$ US$",
+            "3 24/05 DROGASIL 3177 31,48",
+            "02/06 COMPRA NO EXTERIOR 100,00 18,00",
+            "09/06 ANUIDADE DIFERENCIADA 07/12 0,00",
+            "VALOR TOTAL 1.000,00 0,00",
+            "@ FULANO DE TAL - 5428 XXXX XXXX 1120",
+            "Despesas",
+            "02/06 GOOGLE ONE 14,99",
+            "VALOR TOTAL 14,99 0,00",
+            "Resumo da Fatura",
+            "Saldo Anterior 4.754,87",
+            "01/06 FORA DO DETALHAMENTO 1,00");
+    assertThat(faturaSantander.reconhece(linhas)).isTrue();
+    assertThat(faturaSantander.banco()).isEqualTo("Santander");
+    assertThat(faturaSantander.leNaOrdemDoArquivo()).isTrue();
+    assertThat(faturaSantander.vencimentoDaFatura(linhas)).isEqualTo(LocalDate.of(2026, 6, 16));
+    assertThat(faturaSantander.ler(linhas))
+        .extracting(
+            TransacaoLida::data,
+            TransacaoLida::descricao,
+            TransacaoLida::valor,
+            TransacaoLida::tipo,
+            TransacaoLida::motivo)
+        .containsExactly(
+            tuple(
+                LocalDate.of(2026, 5, 15),
+                "PAGAMENTO DE FATURA-INTERNET",
+                new BigDecimal("4754.87"),
+                RECEITA,
+                "Pagamento da fatura anterior: registre pelo Pagar fatura."),
+            tuple(
+                LocalDate.of(2026, 5, 20),
+                "ESTORNO LOJA EXEMPLO",
+                new BigDecimal("10.00"),
+                RECEITA,
+                "Crédito na fatura: revise e registre manualmente."),
+            tuple(
+                LocalDate.of(2025, 10, 15),
+                "AZULVIA*LTHQWF4000FD9 (Parcela 08 de 10)",
+                new BigDecimal("962.33"),
+                DESPESA,
+                null),
+            tuple(
+                LocalDate.of(2025, 6, 10),
+                "PG *DIETAAI ASSINATURA (Parcela 12 de 12)",
+                new BigDecimal("19.90"),
+                DESPESA,
+                null),
+            tuple(
+                LocalDate.of(2025, 3, 1),
+                "LOJA EXEMPLO (Parcela 14 de 18)",
+                new BigDecimal("50.00"),
+                DESPESA,
+                null),
+            tuple(
+                LocalDate.of(2026, 5, 24), "DROGASIL 3177", new BigDecimal("31.48"), DESPESA, null),
+            tuple(
+                LocalDate.of(2026, 6, 2),
+                "COMPRA NO EXTERIOR",
+                new BigDecimal("100.00"),
+                DESPESA,
+                null),
+            tuple(
+                LocalDate.of(2026, 6, 9),
+                "ANUIDADE DIFERENCIADA (Parcela 07 de 12)",
+                new BigDecimal("0.00"),
+                RECEITA,
+                "Transações com valor zero não são importadas."),
+            tuple(LocalDate.of(2026, 6, 2), "GOOGLE ONE", new BigDecimal("14.99"), DESPESA, null));
+  }
+
+  @Test
+  void naoConfundeFaturaDoSantanderComExtratosDeConta() {
+    List<String> fatura =
+        List.of("Detalhamento da Fatura", "WWW.SANTANDER.COM.BR/CARTOES", "Vencimento");
+    assertThat(faturaSantander.reconhece(fatura)).isTrue();
+    assertThat(santanderPdf.reconhece(fatura)).isFalse();
+    assertThat(faturaInter.reconhece(fatura)).isFalse();
+    assertThat(itau.reconhece(fatura)).isFalse();
+    assertThat(interPdf.reconhece(fatura)).isFalse();
+    assertThat(
+            faturaSantander.reconhece(
+                List.of("Extrato de conta", "Santander", "detalhe dos movimentos")))
+        .isFalse();
+    assertThat(faturaSantander.reconhece(List.of("Detalhamento da Fatura", "Banco Exemplo")))
+        .isFalse();
+    assertThatThrownBy(() -> faturaSantander.vencimentoDaFatura(fatura))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining("vencimento");
+    assertThat(
+            faturaSantander.ler(
+                List.of(
+                    "Vencimento",
+                    "16/06/2026",
+                    "Detalhamento da Fatura",
+                    "16/06 LOJA EXEMPLO 10,00",
+                    "17/06 LOJA EXEMPLO 20,00")))
+        .extracting(TransacaoLida::data)
+        .containsExactly(LocalDate.of(2026, 6, 16), LocalDate.of(2025, 6, 17));
   }
 }

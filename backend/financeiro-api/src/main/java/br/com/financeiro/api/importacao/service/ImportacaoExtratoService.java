@@ -419,11 +419,13 @@ public class ImportacaoExtratoService {
                     new BusinessException(
                         "Ainda não sabemos ler extratos em PDF deste banco. Se o banco oferecer"
                             + " OFX, use esse formato."));
+    List<String> linhasDoLeitor =
+        leitor.leNaOrdemDoArquivo() ? textoPdf.linhas(conteudo, false) : linhas;
     return new ExtratoLido(
         FormatoExtrato.PDF,
         leitor.banco(),
-        leitor.vencimentoDaFatura(linhas),
-        identificar(leitor.banco(), leitor.ler(linhas)));
+        leitor.vencimentoDaFatura(linhasDoLeitor),
+        identificar(leitor.banco(), leitor.ler(linhasDoLeitor)));
   }
 
   private ExtratoLido lerCsv(byte[] conteudo) {

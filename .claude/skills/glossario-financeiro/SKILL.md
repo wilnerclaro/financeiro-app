@@ -214,6 +214,11 @@ A planilha não tem cartão. Regras decididas pelo Wilner (dezembro de 2026):
   nas faturas seguintes, com o mesmo valor da linha. Não cria a parcela que já
   existe no cartão naquele mês (mesma data da compra e valor com até R$ 0,01 de
   diferença); a mesma folga vale para marcar a parcela como possível duplicado.
+- A fatura do Santander traz a compra sem ano (dd/MM). O ano é o do fechamento
+  ("realizados até dd/MM"); se a data cair depois do fechamento, é do ano
+  anterior. Na parcela X acima de 12, o limite é o fechamento menos X−1 meses.
+  A coluna antes da data (1, 2, 3) é ignorada e o "NN/NN" vira "(Parcela NN de
+  NN)".
 
 ---
 
