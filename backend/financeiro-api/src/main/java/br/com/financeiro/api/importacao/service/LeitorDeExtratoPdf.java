@@ -7,6 +7,10 @@ import java.util.List;
 public interface LeitorDeExtratoPdf {
   String banco();
 
+  default boolean leNaOrdemDoArquivo() {
+    return false;
+  }
+
   boolean reconhece(List<String> linhas);
 
   List<TransacaoLida> ler(List<String> linhas);

@@ -15,6 +15,8 @@ class TextoPdfServiceTest {
   void devolveAsLinhasComTextoNaOrdemDaPagina() {
     assertThat(texto.linhas(PdfDeTeste.pdf("EXTRATO", "", "10/06/2026  Mercado  -15,00")))
         .containsExactly("EXTRATO", "10/06/2026  Mercado  -15,00");
+    assertThat(texto.linhas(PdfDeTeste.pdf("FATURA", "15/05 LOJA 10,00"), false))
+        .containsExactly("FATURA", "15/05 LOJA 10,00");
   }
 
   @Test
