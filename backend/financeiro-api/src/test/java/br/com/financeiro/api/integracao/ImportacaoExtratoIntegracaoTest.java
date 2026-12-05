@@ -538,6 +538,51 @@ class ImportacaoExtratoIntegracaoTest extends IntegracaoTest {
     assertThat(saldoAtual(banco, usuario)).isEqualByComparingTo("85");
   }
 
+  @Test
+  void deveImportarFaturaDoSantanderNoCartaoComAsParcelasSeguintes() throws Exception {
+    Sessao usuario = criarUsuario();
+    UUID cartao = criarCartao(usuario, "Cartão Santander", 10, 20);
+    UUID categoria = criarCategoria(usuario, "Compras", "DESPESA", null);
+    byte[] fatura =
+        PdfDeTeste.pdf(
+            "Esta é a fatura do seu cartão SANTANDER",
+            "realizados até 10/06.",
+            "Vencimento",
+            "20/06/2026",
+            "Detalhamento da Fatura",
+            "FULANO DE TAL - 5155 XXXX XXXX 2461",
+            "Compra Data Descrição Parcela R$ US$",
+            "15/05 PAGAMENTO DE FATURA-INTERNET -500,00",
+            "2 15/03 LOJA EXEMPLO 04/05 50,00",
+            "05/06 MERCADO EXEMPLO 30,00",
+            "VALOR TOTAL 80,00 0,00",
+            "Resumo da Fatura");
+
+    String json =
+        enviar(usuario, cartao, "fatura.pdf", fatura)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.banco").value("Santander"))
+            .andExpect(jsonPath("$.vencimentoDaFatura").value("2026-06-20"))
+            .andExpect(jsonPath("$.itens.length()").value(3))
+            .andExpect(jsonPath("$.itens[0].importavel").value(false))
+            .andExpect(jsonPath("$.itens[1].data").value("2026-03-15"))
+            .andExpect(jsonPath("$.itens[1].descricao").value("LOJA EXEMPLO (Parcela 04 de 05)"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String parcela = JsonPath.read(json, "$.itens[1].identificador");
+    String mercado = JsonPath.read(json, "$.itens[2].identificador");
+
+    confirmarArquivo(
+            usuario,
+            cartao,
+            fatura,
+            "[" + selecao(parcela, categoria) + "," + selecao(mercado, categoria) + "]")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importados").value(2))
+        .andExpect(jsonPath("$.parcelasFuturas").value(1));
+  }
+
   private static byte[] faturaInter(String vencimento, String... movimentos) {
     List<String> linhas = new ArrayList<>();
     linhas.add("Despesas da fatura");

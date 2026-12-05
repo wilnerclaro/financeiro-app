@@ -14,12 +14,16 @@ public class TextoPdfService {
   static final int LIMITE_PAGINAS = 60;
 
   public List<String> linhas(byte[] arquivo) {
+    return linhas(arquivo, true);
+  }
+
+  public List<String> linhas(byte[] arquivo, boolean ordenarPorPosicao) {
     try (PDDocument documento = Loader.loadPDF(arquivo)) {
       if (documento.getNumberOfPages() > LIMITE_PAGINAS) {
         throw new BusinessException("O PDF deve ter no máximo 60 páginas.");
       }
       PDFTextStripper extrator = new PDFTextStripper();
-      extrator.setSortByPosition(true);
+      extrator.setSortByPosition(ordenarPorPosicao);
       List<String> linhas =
           extrator
               .getText(documento)
