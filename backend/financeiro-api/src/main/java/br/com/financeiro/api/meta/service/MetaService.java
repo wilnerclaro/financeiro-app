@@ -198,6 +198,21 @@ public class MetaService {
         meses);
   }
 
+  @Transactional(readOnly = true)
+  public List<Meta> listarTodasDoUsuario(UUID usuarioId) {
+    return metaRepository.buscarDoUsuario(usuarioId, true);
+  }
+
+  @Transactional(readOnly = true)
+  public List<MovimentoMeta> listarMovimentosDoUsuario(UUID usuarioId) {
+    return movimentoMetaRepository.buscarDoUsuario(usuarioId);
+  }
+
+  @Transactional
+  public void anonimizarDoUsuario(UUID usuarioId) {
+    metaRepository.anonimizarDoUsuario(usuarioId);
+  }
+
   private Meta buscarDoUsuario(UUID id, UUID usuarioId) {
     return metaRepository
         .buscarPorIdEUsuarioId(id, usuarioId)

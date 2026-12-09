@@ -74,6 +74,11 @@ export class Sessao {
     void this.router.navigate(['/login']);
   }
 
+  encerrarContaExcluida(): void {
+    this.limpar();
+    void this.router.navigate(['/login'], { queryParams: { contaExcluida: 'sim' } });
+  }
+
   expirar(urlDeVolta: string): void {
     this.limpar();
     void this.router.navigate(['/login'], { queryParams: { voltar: urlDeVolta } });

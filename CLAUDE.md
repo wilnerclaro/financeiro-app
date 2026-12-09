@@ -35,7 +35,10 @@ guardado na conta com `@Version`; cartão de crédito com fechamento e
 vencimento), `lancamentofinanceiro` (ATRASADO calculado na leitura, fatura do
 cartão), `transferencia`, `orcamento` (Previsto x Realizado, resumo anual e avisos de
 limite a partir de 90% do previsto),
-`meta` (metas e sonhos) e `dashboardfinanceiro` (resumo mensal e tela Início
+`meta` (metas e sonhos), `minhaconta` (baixar os próprios dados em JSON e excluir a
+conta: nome, e-mail, senha, vínculo com o Google e textos livres são trocados por
+valores sem ligação com a pessoa, `usuarios.excluido_em` em V24, sem DELETE físico) e
+`dashboardfinanceiro` (resumo mensal e tela Início
 com o Independenciômetro e o total investido). Conta de investimento lança o
 rendimento pelo saldo do banco (`/api/lancamentos-financeiros/rendimentos`).
 `importacao` lê extrato de conta (OFX, CSV e PDF) e a fatura do cartão Inter,
@@ -53,7 +56,7 @@ conta com cartão ligado pergunta Débito ou Crédito.
 
 No front: Entrar e Criar conta (com Google), casca do app, tema e as telas do
 protótipo (`docs/frontend/prototipo-primeng22.md`) ligadas à API: Início,
-Lançar, Lançamentos, Orçamento, Contas e Categorias. Política de privacidade
+Lançar, Lançamentos, Orçamento, Contas, Categorias e Minha conta. Política de privacidade
 (`/privacidade`) e Termos de uso (`/termos`) são públicos, em `features/legal`; o
 responsável e o e-mail de contato ficam em `features/legal/responsavel.ts`.
 

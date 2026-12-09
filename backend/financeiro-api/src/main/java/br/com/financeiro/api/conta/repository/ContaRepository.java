@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -128,4 +129,15 @@ public interface ContaRepository extends JpaRepository<Conta, UUID> {
             """,
       nativeQuery = true)
   boolean possuiLancamentos(@Param("contaId") UUID contaId);
+
+  @Query("SELECT c FROM Conta c WHERE c.usuario.id = :usuarioId ORDER BY c.nome")
+  List<Conta> buscarTodasDoUsuario(@Param("usuarioId") UUID usuarioId);
+
+  @Modifying
+  @Query(
+      """
+      UPDATE Conta c SET c.nome = CONCAT('Conta ', CAST(c.id AS String))
+      WHERE c.usuario.id = :usuarioId
+      """)
+  int anonimizarDoUsuario(@Param("usuarioId") UUID usuarioId);
 }

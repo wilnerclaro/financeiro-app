@@ -45,7 +45,17 @@
     >
       <app-icone [icone]="tema.escuro() ? icones.Sun : icones.Moon" />
     </p-button>
-    <span class="usuario">{{ nomeDoUsuario() }}</span>
+    <a
+      routerLink="/minha-conta"
+      routerLinkActive="ativo"
+      class="usuario"
+      aria-label="Minha conta"
+      pTooltip="Minha conta"
+      tooltipPosition="bottom"
+    >
+      <app-icone [icone]="icones.CircleUser" />
+      <span class="nome-usuario">{{ nomeDoUsuario() }}</span>
+    </a>
     <p-button [outlined]="true" severity="secondary" size="small" (onClick)="sair()">
       <app-icone [icone]="icones.LogOut" />
       <span>Sair</span>

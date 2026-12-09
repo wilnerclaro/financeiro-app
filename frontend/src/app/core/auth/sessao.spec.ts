@@ -185,6 +185,19 @@ describe('Sessao', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
   });
 
+  it('depois de excluir a conta, descarta os tokens sem chamar o servidor e avisa no login', async () => {
+    await entrar();
+
+    sessao.encerrarContaExcluida();
+
+    http.expectNone('/api/auth/sair');
+    expect(sessao.autenticado()).toBe(false);
+    expect(sessionStorage.getItem(CHAVE_REFRESH_TOKEN)).toBeNull();
+    expect(router.navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { contaExcluida: 'sim' },
+    });
+  });
+
   it('quando a sessão expira, volta para o login guardando a rota de volta', async () => {
     await entrar();
 

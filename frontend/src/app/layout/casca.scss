@@ -66,9 +66,21 @@
 }
 
 .usuario {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--e2);
+  border-radius: 8px;
   color: var(--p-text-muted-color);
   font-size: 13px;
   font-weight: 500;
+  text-decoration: none;
+}
+
+.usuario:hover,
+.usuario.ativo {
+  color: var(--p-text-color);
+  background: var(--p-content-hover-background);
 }
 
 .conteudo {
@@ -116,7 +128,7 @@ kbd {
     margin-left: auto;
   }
 
-  .usuario {
+  .nome-usuario {
     display: none;
   }
 

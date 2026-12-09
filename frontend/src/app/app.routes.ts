@@ -75,6 +75,12 @@ export const routes: Routes = [
         title: 'Início · financeiro',
       },
       {
+        path: 'minha-conta',
+        loadComponent: () =>
+          import('./features/minha-conta/pages/minha-conta/minha-conta').then((m) => m.MinhaConta),
+        title: 'Minha conta · financeiro',
+      },
+      {
         path: 'lancar',
         loadComponent: () => import('./features/lancar/pages/lancar/lancar').then((m) => m.Lancar),
         title: 'Novo lançamento · financeiro',

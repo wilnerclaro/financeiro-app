@@ -216,6 +216,11 @@ public class OrcamentoService {
         totaisDosMeses(previstosDosTotais, realizadosDosTotais));
   }
 
+  @Transactional(readOnly = true)
+  public List<OrcamentoMensal> listarTodosDoUsuario(UUID usuarioId) {
+    return orcamentoMensalRepository.buscarTodosDoUsuario(usuarioId);
+  }
+
   private static ResumoAnualOrcamentoResponse.Linha linhaDoAno(
       Categoria categoria, BigDecimal[] previsto, BigDecimal[] realizado) {
     List<ResumoAnualOrcamentoResponse.Mes> meses = new ArrayList<>();

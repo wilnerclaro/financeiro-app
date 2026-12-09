@@ -81,6 +81,14 @@
             </span>
           </p-message>
         }
+        @if (avisarContaExcluida() && !erro()) {
+          <p-message severity="success" role="status">
+            <span class="mensagem-erro">
+              <app-icone [icone]="icones.CircleCheck" />
+              <span>Sua conta foi excluída e seus dados pessoais foram apagados.</span>
+            </span>
+          </p-message>
+        }
         @if (erro(); as erro) {
           <p-message severity="error" role="alert">
             <span class="mensagem-erro">
