@@ -26,7 +26,10 @@ externas em `usuario_identidades`; limite de tentativas em memória no login,
 cadastro, Google e renovação, com 429 e `Retry-After`; esqueci minha senha com
 link de 30 minutos e uso único, enviado por SMTP depois do commit; confirmação
 de e-mail no cadastro, com aviso no app e sem bloquear o uso; Entrar com Google
-num e-mail não confirmado confirma e apaga a senha anterior), `usuario`, `categoria` (com receita
+num e-mail não confirmado confirma e apaga a senha anterior; cada login abre uma
+linha em `sessoes` (V23) e os tokens levam o claim `sessao`, conferido a cada
+requisição; Sair encerra a sessão pelo refresh token, e nova senha ou Google
+assumindo a conta encerram todas), `usuario`, `categoria` (com receita
 ativa/passiva e categorias padrão da planilha no cadastro), `conta` (saldo
 guardado na conta com `@Version`; cartão de crédito com fechamento e
 vencimento), `lancamentofinanceiro` (ATRASADO calculado na leitura, fatura do

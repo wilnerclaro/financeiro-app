@@ -69,6 +69,7 @@ class EntrarComGoogleIntegracaoTest extends IntegracaoTest {
     consultar("/api/auth/eu", peloGoogle).andExpect(jsonPath("$.nome").value("Usuário de teste"));
     publico("/api/auth/login", corpoLogin(cadastrado.email(), SENHA_PADRAO))
         .andExpect(status().isOk());
+    consultar("/api/auth/eu", cadastrado).andExpect(status().isOk());
   }
 
   @Test
@@ -84,6 +85,7 @@ class EntrarComGoogleIntegracaoTest extends IntegracaoTest {
 
     publico("/api/auth/login", corpoLogin(cadastrado.email(), SENHA_PADRAO))
         .andExpect(status().isUnauthorized());
+    consultar("/api/auth/eu", cadastrado).andExpect(status().isUnauthorized());
   }
 
   @Test

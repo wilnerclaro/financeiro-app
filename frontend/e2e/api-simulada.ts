@@ -119,6 +119,8 @@ export async function simularApiDeAutenticacao(page: Page): Promise<void> {
 
   await page.route('**/api/auth/esqueci-senha', (rota) => rota.fulfill({ status: 204 }));
 
+  await page.route('**/api/auth/sair', (rota) => rota.fulfill({ status: 204 }));
+
   await page.route('**/api/auth/redefinir-senha', async (rota) => {
     const { token: codigo } = rota.request().postDataJSON() as { token: string };
     if (codigo === TOKEN_DO_EMAIL) {

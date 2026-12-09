@@ -67,6 +67,12 @@ public class AutenticacaoController implements AutenticacaoApiDoc {
     return ResponseEntity.ok(autenticacaoService.renovar(request, requisicao.getRemoteAddr()));
   }
 
+  @PostMapping("/sair")
+  public ResponseEntity<Void> sair(@Valid @RequestBody RefreshTokenRequest request) {
+    autenticacaoService.sair(request);
+    return ResponseEntity.noContent().build();
+  }
+
   @PostMapping("/esqueci-senha")
   public ResponseEntity<Void> esqueciSenha(
       @Valid @RequestBody EsqueciSenhaRequest request, HttpServletRequest requisicao) {

@@ -32,6 +32,7 @@ public class RedefinicaoDeSenhaService {
 
   private final RedefinicaoDeSenhaRepository redefinicaoDeSenhaRepository;
   private final UsuarioService usuarioService;
+  private final SessaoService sessaoService;
   private final PasswordEncoder passwordEncoder;
   private final LimitadorDeTentativas limitadorDeTentativas;
   private final ApplicationEventPublisher publicadorDeEventos;
@@ -73,6 +74,7 @@ public class RedefinicaoDeSenhaService {
     }
     usuarioService.salvar(usuario);
     redefinicaoDeSenhaRepository.encerrarPendentes(usuario.getId(), agora);
+    sessaoService.encerrarTodas(usuario.getId());
     limitadorDeTentativas.limpar(TipoTentativa.LOGIN_POR_EMAIL, usuario.getEmail());
   }
 

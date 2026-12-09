@@ -37,6 +37,7 @@ public class SecurityConfig implements WebMvcConfigurer {
     "/api/auth/cadastro",
     "/api/auth/login",
     "/api/auth/refresh",
+    "/api/auth/sair",
     "/api/auth/google",
     "/api/auth/configuracao",
     "/api/auth/esqueci-senha",

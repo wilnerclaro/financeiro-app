@@ -143,7 +143,13 @@ class ConfirmacaoDeEmailIntegracaoTest extends IntegracaoTest {
                 .content("{\"token\":\"%s\",\"senha\":\"nova-senha-456\"}".formatted(token)))
         .andExpect(status().isNoContent());
 
-    consultar("/api/auth/eu", usuario).andExpect(jsonPath("$.emailConfirmado").value(true));
+    mockMvc
+        .perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"email\":\"%s\",\"senha\":\"nova-senha-456\"}".formatted(usuario.email())))
+        .andExpect(jsonPath("$.usuario.emailConfirmado").value(true));
   }
 
   private ResultActions reenviar(Sessao usuario) throws Exception {

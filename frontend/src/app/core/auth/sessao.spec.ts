@@ -153,14 +153,35 @@ describe('Sessao', () => {
     expect(sessionStorage.getItem(CHAVE_REFRESH_TOKEN)).toBeNull();
   });
 
-  it('ao sair, descarta os tokens e volta para o login', async () => {
+  it('ao sair, encerra a sessão no servidor, descarta os tokens e volta para o login', async () => {
     await entrar();
 
     sessao.sair();
 
+    const requisicao = http.expectOne('/api/auth/sair');
+    expect(requisicao.request.method).toBe('POST');
+    expect(requisicao.request.body).toEqual({ refreshToken: 'refresh-1' });
+    requisicao.flush(null, { status: 204, statusText: 'No Content' });
     expect(sessao.autenticado()).toBe(false);
     expect(sessao.usuario()).toBeNull();
     expect(sessionStorage.getItem(CHAVE_REFRESH_TOKEN)).toBeNull();
+    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('sai do app mesmo quando o servidor não responde ao encerrar a sessão', async () => {
+    await entrar();
+
+    sessao.sair();
+
+    http.expectOne('/api/auth/sair').error(new ProgressEvent('error'));
+    expect(sessao.autenticado()).toBe(false);
+    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('sem sessão guardada, sair não chama o servidor', () => {
+    sessao.sair();
+
+    http.expectNone('/api/auth/sair');
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
   });
 

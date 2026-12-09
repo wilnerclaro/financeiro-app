@@ -66,6 +66,10 @@ export class Sessao {
   }
 
   sair(): void {
+    const refreshToken = lerRefreshToken();
+    if (refreshToken) {
+      this.api.sair(refreshToken).subscribe({ error: () => undefined });
+    }
     this.limpar();
     void this.router.navigate(['/login']);
   }
