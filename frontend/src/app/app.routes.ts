@@ -45,6 +45,17 @@ export const routes: Routes = [
     title: 'Confirmar e-mail · financeiro',
   },
   {
+    path: 'privacidade',
+    loadComponent: () =>
+      import('./features/legal/pages/privacidade/privacidade').then((m) => m.Privacidade),
+    title: 'Política de privacidade · financeiro',
+  },
+  {
+    path: 'termos',
+    loadComponent: () => import('./features/legal/pages/termos/termos').then((m) => m.Termos),
+    title: 'Termos de uso · financeiro',
+  },
+  {
     path: '',
     canActivate: [autenticadoGuard],
     loadComponent: () => import('./layout/casca').then((m) => m.Casca),

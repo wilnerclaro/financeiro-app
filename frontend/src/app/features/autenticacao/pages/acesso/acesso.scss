@@ -259,6 +259,24 @@ button.link {
   color: var(--p-text-muted-color);
 }
 
+.aceite {
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+}
+
+.rodape-links {
+  display: flex;
+  justify-content: center;
+  gap: var(--e4);
+  margin-top: calc(var(--e4) * -1);
+  font-size: 12px;
+}
+
+.rodape-links a {
+  color: inherit;
+}
+
 .rodape {
   display: flex;
   align-items: center;

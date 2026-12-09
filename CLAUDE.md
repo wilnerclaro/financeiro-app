@@ -53,7 +53,9 @@ conta com cartão ligado pergunta Débito ou Crédito.
 
 No front: Entrar e Criar conta (com Google), casca do app, tema e as telas do
 protótipo (`docs/frontend/prototipo-primeng22.md`) ligadas à API: Início,
-Lançar, Lançamentos, Orçamento, Contas e Categorias.
+Lançar, Lançamentos, Orçamento, Contas e Categorias. Política de privacidade
+(`/privacidade`) e Termos de uso (`/termos`) são públicos, em `features/legal`; o
+responsável e o e-mail de contato ficam em `features/legal/responsavel.ts`.
 
 Configuração inicial em `/configuracao-inicial`: objetivo de renda passiva,
 orçamento, contas e primeiro lançamento, com pausa/retomada por usuário no
