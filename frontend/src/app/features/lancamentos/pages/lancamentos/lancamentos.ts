@@ -8,6 +8,7 @@ import { Button } from 'primeng/button';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { DatePicker } from 'primeng/datepicker';
 import { Dialog } from 'primeng/dialog';
+import { InputNumber } from 'primeng/inputnumber';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -79,6 +80,7 @@ interface DiaDeLancamentos {
     Dialog,
     IconField,
     InputIcon,
+    InputNumber,
     InputText,
     Menu,
     SelectButton,
@@ -118,6 +120,7 @@ export class Lancamentos {
   protected readonly acoes = signal<MenuItem[]>([]);
   protected readonly aPagar = signal<Lancamento | null>(null);
   protected readonly dataDoPagamento = signal<Date>(paraDate(hojeIso(this.agora())));
+  protected readonly valorDoPagamento = signal<number | null>(null);
   protected readonly pagando = signal(false);
   protected readonly hoje = paraDate(hojeIso(this.agora()));
 
@@ -199,12 +202,19 @@ export class Lancamentos {
         { label: 'Cancelar lançamento', command: () => this.confirmarCancelamento(lancamento) },
       );
     }
+    if (lancamento.repeticaoId && aberto) {
+      itens.push({
+        label: 'Cancelar os próximos',
+        command: () => this.confirmarCancelamentoDosProximos(lancamento),
+      });
+    }
     this.acoes.set(itens);
     menu.toggle(evento);
   }
 
   protected abrirPagamento(lancamento: Lancamento): void {
     this.dataDoPagamento.set(paraDate(hojeIso(this.agora())));
+    this.valorDoPagamento.set(lancamento.valor);
     this.aPagar.set(lancamento);
   }
 
@@ -214,15 +224,17 @@ export class Lancamentos {
 
   protected confirmarPagamento(): void {
     const lancamento = this.aPagar();
-    if (!lancamento || this.pagando()) {
+    const valor = this.valorDoPagamento();
+    if (!lancamento || !valor || valor <= 0 || this.pagando()) {
       return;
     }
     this.pagando.set(true);
-    this.lancamentosApi.pagar(lancamento.id, deDate(this.dataDoPagamento())).subscribe({
+    const valorNovo = valor === lancamento.valor ? undefined : valor;
+    this.lancamentosApi.pagar(lancamento.id, deDate(this.dataDoPagamento()), valorNovo).subscribe({
       next: () => {
         this.pagando.set(false);
         this.aPagar.set(null);
-        this.avisos.sucesso('Pago', `${lancamento.descricao} · ${brl(lancamento.valor)}`);
+        this.avisos.sucesso('Pago', `${lancamento.descricao} · ${brl(valor)}`);
         this.movimentos.reload();
       },
       error: (erro: unknown) => {
@@ -246,6 +258,25 @@ export class Lancamentos {
         this.lancamentosApi.cancelar(lancamento.id).subscribe({
           next: () => {
             this.avisos.sucesso('Lançamento cancelado', lancamento.descricao);
+            this.movimentos.reload();
+          },
+          error: (erro: unknown) => this.avisos.erro('Não foi possível cancelar', erro),
+        }),
+    });
+  }
+
+  protected confirmarCancelamentoDosProximos(lancamento: Lancamento): void {
+    this.confirmacao.confirm({
+      header: 'Cancelar os próximos?',
+      message: `${lancamento.descricao} de ${dataCompleta(lancamento.dataCompetencia)} em diante deixa de se repetir. Os que já foram pagos continuam como estão.`,
+      acceptLabel: 'Cancelar os próximos',
+      rejectLabel: 'Manter',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      accept: () =>
+        this.lancamentosApi.cancelarProximos(lancamento.id).subscribe({
+          next: () => {
+            this.avisos.sucesso('Repetição encerrada', lancamento.descricao);
             this.movimentos.reload();
           },
           error: (erro: unknown) => this.avisos.erro('Não foi possível cancelar', erro),

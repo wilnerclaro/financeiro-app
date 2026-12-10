@@ -85,6 +85,9 @@ public class LancamentoFinanceiro {
   @Column(columnDefinition = "TEXT")
   private String observacao;
 
+  @Column(name = "repeticao_id")
+  private UUID repeticaoId;
+
   @CreationTimestamp
   @Column(name = "criado_em", nullable = false, updatable = false)
   private OffsetDateTime criadoEm;

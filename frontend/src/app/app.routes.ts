@@ -121,6 +121,17 @@ export const routes: Routes = [
         title: 'Editar previsto · financeiro',
       },
       {
+        path: 'metas',
+        loadComponent: () => import('./features/metas/pages/metas/metas').then((m) => m.Metas),
+        title: 'Metas e sonhos · financeiro',
+      },
+      {
+        path: 'metas/:id',
+        loadComponent: () =>
+          import('./features/metas/pages/meta-detalhe/meta-detalhe').then((m) => m.MetaDetalhe),
+        title: 'Meta · financeiro',
+      },
+      {
         path: 'contas',
         loadComponent: () => import('./features/contas/pages/contas/contas').then((m) => m.Contas),
         title: 'Contas · financeiro',

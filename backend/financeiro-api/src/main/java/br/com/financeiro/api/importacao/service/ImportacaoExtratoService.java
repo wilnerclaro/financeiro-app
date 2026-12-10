@@ -2,6 +2,7 @@ package br.com.financeiro.api.importacao.service;
 
 import br.com.financeiro.api.common.exception.BusinessException;
 import br.com.financeiro.api.common.util.NormalizadorTexto;
+import br.com.financeiro.api.common.util.TokenAleatorio;
 import br.com.financeiro.api.conta.entity.Conta;
 import br.com.financeiro.api.conta.enums.TipoConta;
 import br.com.financeiro.api.conta.service.ContaService;
@@ -25,8 +26,6 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -34,7 +33,6 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -276,6 +274,7 @@ public class ImportacaoExtratoService {
               null,
               null,
               "Parcela criada pela importação da fatura " + extrato.formato(),
+              null,
               null),
           vencimentoDaParcela);
       criadas++;
@@ -309,6 +308,7 @@ public class ImportacaoExtratoService {
               null,
               null,
               "Importado de fatura " + extrato.formato(),
+              null,
               null),
           extrato.vencimentoDaFatura());
     }
@@ -324,6 +324,7 @@ public class ImportacaoExtratoService {
             transacao.data(),
             transacao.data(),
             "Importado de extrato " + extrato.formato(),
+            null,
             null));
   }
 
@@ -456,7 +457,7 @@ public class ImportacaoExtratoService {
                       chave(transacao),
                       NormalizadorTexto.normalizarParaComparacao(transacao.descricao()));
               int ordem = ocorrencias.merge(base, 1, Integer::sum);
-              return transacao.comIdentificador(hash(base + "\u0000" + ordem));
+              return transacao.comIdentificador(TokenAleatorio.resumir(base + "\u0000" + ordem));
             })
         .toList();
   }
@@ -585,15 +586,5 @@ public class ImportacaoExtratoService {
       throw new BusinessException("Selecione entre 1 e 1.000 transações para importar.");
     }
     return Arrays.asList(selecoes);
-  }
-
-  private String hash(String texto) {
-    try {
-      return HexFormat.of()
-          .formatHex(
-              MessageDigest.getInstance("SHA-256").digest(texto.getBytes(StandardCharsets.UTF_8)));
-    } catch (NoSuchAlgorithmException exception) {
-      throw new IllegalStateException(exception);
-    }
   }
 }

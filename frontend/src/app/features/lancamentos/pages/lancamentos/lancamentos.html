@@ -196,6 +196,21 @@
         <span class="num">{{ brl(l.valor) }}</span>
       </p>
       <div class="campo">
+        <label for="valor-pagamento" class="rotulo-campo">Valor pago</label>
+        <p-inputnumber
+          inputId="valor-pagamento"
+          mode="currency"
+          currency="BRL"
+          locale="pt-BR"
+          [min]="0"
+          [ngModel]="valorDoPagamento()"
+          (ngModelChange)="valorDoPagamento.set($event)"
+          [invalid]="!valorDoPagamento()"
+          fluid
+        />
+        <small class="aux">Mude se a conta veio diferente, como a de luz.</small>
+      </div>
+      <div class="campo">
         <label for="data-pagamento" class="rotulo-campo">Data do pagamento</label>
         <p-datepicker
           inputId="data-pagamento"
@@ -214,6 +229,11 @@
   }
   <ng-template #footer>
     <p-button label="Voltar" severity="secondary" [outlined]="true" (onClick)="fecharPagamento()" />
-    <p-button label="Confirmar pagamento" [loading]="pagando()" (onClick)="confirmarPagamento()" />
+    <p-button
+      label="Confirmar pagamento"
+      [loading]="pagando()"
+      [disabled]="!valorDoPagamento()"
+      (onClick)="confirmarPagamento()"
+    />
   </ng-template>
 </p-dialog>

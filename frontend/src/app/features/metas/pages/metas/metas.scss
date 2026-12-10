@@ -1,0 +1,92 @@
+.alternar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+}
+
+.totais {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e4) var(--e8);
+  padding: var(--e4) var(--e6);
+}
+
+.totais > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  min-width: 0;
+}
+
+.linhas-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+}
+
+.valor {
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 600;
+}
+
+.geral p-progressbar {
+  margin-top: var(--e1);
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding: var(--e4);
+}
+
+.cartao.pausada {
+  opacity: 0.7;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+}
+
+.nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--p-text-color);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nome:hover,
+.nome:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .totais {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--e3) var(--e4);
+  }
+
+  .geral {
+    grid-column: 1 / -1;
+  }
+
+  .valor {
+    font-size: 18px;
+  }
+}

@@ -25,6 +25,7 @@ export interface Lancamento {
   dataCompra: string | null;
   status: StatusLancamento;
   observacao: string | null;
+  repeticaoId: string | null;
 }
 
 export interface LancamentoRequest {
@@ -38,6 +39,7 @@ export interface LancamentoRequest {
   dataPagamento: string | null;
   observacao: string | null;
   parcelas?: number;
+  repetirAte?: string;
 }
 
 export interface FiltroLancamentos {
@@ -335,4 +337,44 @@ export interface Inicio {
     categoriasMaisUsadas: { categoriaId: string; nome: string; quantidade: number }[];
   };
   saldoEmContas: number;
+}
+
+export interface MesDaMeta {
+  mes: number;
+  aporte: number;
+  juros: number;
+}
+
+export interface Meta {
+  id: string;
+  nome: string;
+  valorNecessario: number;
+  investimentoInicial: number;
+  ativa: boolean;
+  acumulado: number;
+  acumuladoNoInicioDoAno: number;
+  percentualAtingido: number;
+  falta: number;
+  atingida: boolean;
+  meses: MesDaMeta[];
+}
+
+export interface PainelMetas {
+  ano: number;
+  totalNecessario: number;
+  totalAcumulado: number;
+  percentualAtingido: number;
+  metas: Meta[];
+  totaisPorMes: MesDaMeta[];
+}
+
+export interface MetaRequest {
+  nome: string;
+  valorNecessario: number;
+  investimentoInicial: number;
+}
+
+export interface MovimentoMetaRequest {
+  aporte: number;
+  juros: number;
 }

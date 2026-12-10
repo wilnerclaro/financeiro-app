@@ -123,6 +123,13 @@ public class LancamentoFinanceiroController implements LancamentoFinanceiroApiDo
     return ResponseEntity.ok(response);
   }
 
+  @PatchMapping("/{id}/cancelar-proximos")
+  public ResponseEntity<Void> cancelarProximos(
+      @PathVariable UUID id, @UsuarioLogado UUID usuarioId) {
+    lancamentoFinanceiroService.cancelarProximos(id, usuarioId);
+    return ResponseEntity.noContent().build();
+  }
+
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> cancelar(@PathVariable UUID id, @UsuarioLogado UUID usuarioId) {
     lancamentoFinanceiroService.cancelar(id, usuarioId);

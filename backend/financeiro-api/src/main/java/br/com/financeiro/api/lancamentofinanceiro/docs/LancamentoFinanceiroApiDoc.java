@@ -35,7 +35,9 @@ public interface LancamentoFinanceiroApiDoc {
               + "vencimento da fatura e usa esse mês como competência. Com parcelas de 2 a 24, "
               + "a compra no cartão vira uma despesa pendente em cada fatura seguinte, com "
               + "\"(n/total)\" na descrição; os centavos que sobram da divisão ficam na primeira "
-              + "parcela e a resposta traz a primeira parcela.")
+              + "parcela e a resposta traz a primeira parcela. Com repetirAte, cria o mesmo "
+              + "lançamento a pagar em cada mês seguinte até o mês informado (no máximo 24), "
+              + "todos com o mesmo repeticaoId; o primeiro segue a data de pagamento enviada.")
   @ApiResponse(responseCode = "201", description = "Lançamento criado com sucesso")
   @ApiResponse(
       responseCode = "400",
@@ -102,7 +104,9 @@ public interface LancamentoFinanceiroApiDoc {
 
   @Operation(
       summary = "Pagar lançamento",
-      description = "Marca um lançamento como pago e movimenta o saldo da conta.")
+      description =
+          "Marca um lançamento como pago e movimenta o saldo da conta. O valor é opcional e"
+              + " troca o lançado pelo pago de fato, como numa conta de luz.")
   @ApiResponse(responseCode = "200", description = "Lançamento pago com sucesso")
   @ApiResponse(responseCode = "400", description = "Lançamento já pago, cancelado ou data inválida")
   @ApiResponse(responseCode = "404", description = "Lançamento não encontrado")
@@ -110,6 +114,18 @@ public interface LancamentoFinanceiroApiDoc {
       @PathVariable UUID id,
       @UsuarioLogado UUID usuarioId,
       @Valid @RequestBody PagarLancamentoFinanceiroRequest request);
+
+  @Operation(
+      summary = "Cancelar os próximos",
+      description =
+          "Cancela este lançamento e os seguintes da mesma repetição que ainda estão a pagar."
+              + " Os já pagos ficam como estão.")
+  @ApiResponse(responseCode = "204", description = "Lançamentos cancelados")
+  @ApiResponse(
+      responseCode = "400",
+      description = "Lançamento que não veio do Repetir, ou nada a pagar para cancelar")
+  @ApiResponse(responseCode = "404", description = "Lançamento não encontrado")
+  ResponseEntity<Void> cancelarProximos(@PathVariable UUID id, @UsuarioLogado UUID usuarioId);
 
   @Operation(
       summary = "Cancelar lançamento",

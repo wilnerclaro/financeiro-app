@@ -5,6 +5,7 @@ import { CategoriasApi } from './categorias-api';
 import { ContasApi } from './contas-api';
 import { InicioApi } from './inicio-api';
 import { LancamentosApi } from './lancamentos-api';
+import { MetasApi } from './metas-api';
 import { MinhaContaApi } from './minha-conta-api';
 import { OrcamentoApi } from './orcamento-api';
 import { TransferenciasApi } from './transferencias-api';
@@ -40,6 +41,13 @@ describe('serviços da API', () => {
     expect(pedido('PATCH', '/api/lancamentos-financeiros/l1/pagar').request.body).toEqual({
       dataPagamento: '2026-11-15',
     });
+    api.pagar('l1', '2026-11-15', 210.5).subscribe();
+    expect(pedido('PATCH', '/api/lancamentos-financeiros/l1/pagar').request.body).toEqual({
+      dataPagamento: '2026-11-15',
+      valor: 210.5,
+    });
+    api.cancelarProximos('l1').subscribe();
+    pedido('PATCH', '/api/lancamentos-financeiros/l1/cancelar-proximos').flush(null);
     api.cancelar('l1').subscribe();
     pedido('DELETE', '/api/lancamentos-financeiros/l1').flush(null);
     api.fatura('c3', 2026, 11).subscribe();
@@ -118,5 +126,26 @@ describe('serviços da API', () => {
 
     TestBed.inject(InicioApi).buscar(2026, 11).subscribe();
     pedido('GET', '/api/dashboard-financeiro/inicio?ano=2026&mes=11').flush({});
+  });
+
+  it('metas', () => {
+    const api = TestBed.inject(MetasApi);
+    api.painel(2026, true).subscribe();
+    pedido('GET', '/api/metas?ano=2026&incluirInativas=true').flush({});
+    api.buscar('m1', 2025).subscribe();
+    pedido('GET', '/api/metas/m1?ano=2025').flush({});
+    api.criar({ nome: 'Viagem', valorNecessario: 5000, investimentoInicial: 0 }).subscribe();
+    pedido('POST', '/api/metas').flush({});
+    api.atualizar('m1', {} as never).subscribe();
+    pedido('PUT', '/api/metas/m1').flush({});
+    api.pausar('m1').subscribe();
+    pedido('DELETE', '/api/metas/m1').flush(null);
+    api.retomar('m1').subscribe();
+    pedido('PATCH', '/api/metas/m1/ativar').flush({});
+    api.registrarMovimento('m1', 2026, 12, { aporte: 500, juros: 0 }).subscribe();
+    expect(pedido('PUT', '/api/metas/m1/movimentos/2026/12').request.body).toEqual({
+      aporte: 500,
+      juros: 0,
+    });
   });
 });

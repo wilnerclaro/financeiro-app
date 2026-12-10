@@ -134,6 +134,7 @@ function lancamento(dados: Record<string, unknown>) {
     dataCompra: null,
     status: 'PAGO',
     observacao: null,
+    repeticaoId: null,
     ...dados,
   };
 }
@@ -319,11 +320,31 @@ const RESUMO_DO_ANO = {
   })),
 };
 
+export const META = {
+  id: 'm1',
+  nome: 'Reserva de emergência',
+  valorNecessario: 10000,
+  investimentoInicial: 2000,
+  ativa: true,
+  acumulado: 4530,
+  acumuladoNoInicioDoAno: 2500,
+  percentualAtingido: 0.453,
+  falta: 5470,
+  atingida: false,
+  meses: Array.from({ length: 12 }, (_, i) => ({
+    mes: i + 1,
+    aporte: i < 2 ? 1000 : 0,
+    juros: i === 0 ? 50 : i === 1 ? -20 : 0,
+  })),
+};
+
 export interface ApiDoApp {
   lancamentosCriados: unknown[];
   faturasPagas: unknown[];
   rendimentosLancados: unknown[];
   exclusoesDeConta: unknown[];
+  metasCriadas: unknown[];
+  movimentosDeMetas: { url: string; corpo: unknown }[];
 }
 
 export async function simularApiDoApp(page: Page): Promise<ApiDoApp> {
@@ -332,6 +353,8 @@ export async function simularApiDoApp(page: Page): Promise<ApiDoApp> {
     faturasPagas: [],
     rendimentosLancados: [],
     exclusoesDeConta: [],
+    metasCriadas: [],
+    movimentosDeMetas: [],
   };
   let compraPaga = false;
   await simularApiDeAutenticacao(page);
@@ -398,6 +421,26 @@ export async function simularApiDoApp(page: Page): Promise<ApiDoApp> {
     const corpo = r.request().postDataJSON();
     registro.lancamentosCriados.push(corpo);
     await json(r, lancamento({ ...corpo, id: 'novo' }), 201);
+  });
+  await page.route('**/api/metas?**', (r) =>
+    json(r, {
+      ano: 2026,
+      totalNecessario: 10000,
+      totalAcumulado: 4530,
+      percentualAtingido: 0.453,
+      metas: [META],
+      totaisPorMes: META.meses,
+    }),
+  );
+  await page.route('**/api/metas', async (r) => {
+    const corpo = r.request().postDataJSON();
+    registro.metasCriadas.push(corpo);
+    await json(r, { ...META, ...corpo, id: 'nova', acumulado: corpo.investimentoInicial }, 201);
+  });
+  await page.route('**/api/metas/m1?**', (r) => json(r, META));
+  await page.route('**/api/metas/m1/movimentos/**', async (r) => {
+    registro.movimentosDeMetas.push({ url: r.request().url(), corpo: r.request().postDataJSON() });
+    await json(r, META);
   });
   await page.route('**/api/minha-conta/dados', (r) =>
     json(r, { usuario: { nome: 'Ana Souza', email: 'ana@exemplo.com' }, contas: CONTAS }),

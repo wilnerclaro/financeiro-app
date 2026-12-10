@@ -2,6 +2,7 @@ package br.com.financeiro.api.lancamentofinanceiro.dto;
 
 import br.com.financeiro.api.lancamentofinanceiro.enums.StatusLancamentoFinanceiro;
 import br.com.financeiro.api.lancamentofinanceiro.enums.TipoLancamentoFinanceiro;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -23,6 +24,10 @@ public record LancamentoFinanceiroResponse(
     LocalDate dataCompra,
     StatusLancamentoFinanceiro status,
     String observacao,
+    @Schema(
+            description =
+                "Grupo dos lançamentos criados juntos com Repetir; vazio quando não se repete.")
+        UUID repeticaoId,
     OffsetDateTime criadoEm,
     OffsetDateTime atualizadoEm) {
 
@@ -43,6 +48,7 @@ public record LancamentoFinanceiroResponse(
         dataCompra,
         novoStatus,
         observacao,
+        repeticaoId,
         criadoEm,
         atualizadoEm);
   }

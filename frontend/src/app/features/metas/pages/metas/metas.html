@@ -1,0 +1,131 @@
+<div class="pagina surgir">
+  <header class="cab">
+    <div>
+      <h1 class="titulo-pagina">Metas e sonhos</h1>
+      <p class="aux">Quanto juntar para cada sonho e quanto já está guardado.</p>
+    </div>
+    <div class="acoes">
+      @if (!vazio()) {
+        <span class="alternar aux">
+          <p-toggleswitch
+            inputId="mostrar-pausadas"
+            [ngModel]="mostrarPausadas()"
+            (ngModelChange)="mostrarPausadas.set($event)"
+          />
+          <label for="mostrar-pausadas">Mostrar pausadas</label>
+        </span>
+      }
+      <p-button size="small" (onClick)="novaMeta()">
+        <app-icone [icone]="icones.Plus" />
+        <span>Nova meta</span>
+      </p-button>
+    </div>
+  </header>
+
+  @if (painel.error()) {
+    <app-estado-erro
+      titulo="Não foi possível carregar as metas."
+      mensagem="Verifique a conexão e tente de novo."
+      (tentar)="painel.reload()"
+    />
+  } @else if (painel.isLoading() && !dados()) {
+    <div class="totais superficie" aria-hidden="true">
+      @for (x of [1, 2, 3]; track x) {
+        <div class="linhas-esqueleto">
+          <p-skeleton width="5rem" height=".75rem" />
+          <p-skeleton width="8rem" height="1.6rem" />
+        </div>
+      }
+    </div>
+    <div class="grade" aria-hidden="true">
+      @for (x of [1, 2, 3]; track x) {
+        <div class="cartao superficie">
+          <p-skeleton width="50%" height=".9rem" />
+          <p-skeleton height=".5rem" />
+          <p-skeleton width="70%" height=".75rem" />
+          <p-skeleton width="40%" height=".75rem" />
+        </div>
+      }
+    </div>
+  } @else if (vazio()) {
+    <app-estado-vazio
+      [icone]="icones.Target"
+      titulo="Nenhuma meta ainda"
+      texto="Reserva de emergência, viagem, carro novo: diga quanto quer juntar e acompanhe os aportes mês a mês."
+    >
+      <p-button size="small" label="Criar a primeira meta" (onClick)="novaMeta()" />
+    </app-estado-vazio>
+  } @else if (dados(); as d) {
+    <section class="totais superficie surgir" aria-label="Total das metas">
+      <div>
+        <p class="rotulo">Guardado</p>
+        <p class="valor num">{{ brl(d.totalAcumulado) }}</p>
+      </div>
+      <div>
+        <p class="rotulo">Necessário</p>
+        <p class="valor num">{{ brl(d.totalNecessario) }}</p>
+      </div>
+      <div class="geral">
+        <p class="rotulo">Atingido no geral</p>
+        <p class="valor num">{{ percentual(d.percentualAtingido) }}</p>
+        <p-progressbar
+          [value]="progresso(d)"
+          [showValue]="false"
+          class="barra rec"
+          [attr.aria-label]="'Atingido no geral: ' + percentual(d.percentualAtingido)"
+        />
+      </div>
+    </section>
+
+    @if (metas().length) {
+      <ul class="grade cascata">
+        @for (m of metas(); track m.id) {
+          <li class="cartao superficie" [class.pausada]="!m.ativa">
+            <div class="linha">
+              <a [routerLink]="['/metas', m.id]" class="nome medio">{{ m.nome }}</a>
+              @if (m.atingida) {
+                <span class="selo ok">Atingida</span>
+              } @else if (!m.ativa) {
+                <span class="selo">Pausada</span>
+              }
+              <p-button
+                [text]="true"
+                severity="secondary"
+                size="small"
+                [ariaLabel]="'Ações de ' + m.nome"
+                (onClick)="abrirAcoes(menu, $event, m)"
+              >
+                <app-icone [icone]="icones.EllipsisVertical" />
+              </p-button>
+            </div>
+            <p-progressbar
+              [value]="progresso(m)"
+              [showValue]="false"
+              [class]="'barra ' + (m.atingida ? 'ok' : 'rec')"
+              [attr.aria-label]="m.nome + ': ' + percentual(m.percentualAtingido) + ' atingido'"
+            />
+            <p class="num">
+              <span class="medio">{{ brl(m.acumulado) }}</span>
+              <span class="aux">
+                de {{ brl(m.valorNecessario) }} · {{ percentual(m.percentualAtingido) }}</span
+              >
+            </p>
+            <p class="aux num">
+              @if (m.atingida) {
+                Meta atingida
+              } @else {
+                Faltam {{ brl(m.falta) }}
+              }
+            </p>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="aux">Nenhuma meta, nem pausada.</p>
+    }
+  }
+</div>
+
+<p-menu #menu [model]="acoes()" [popup]="true" appendTo="body" />
+
+<app-meta-dialogo [pedido]="pedido()" (fechar)="pedido.set(null)" (salva)="metaSalva()" />

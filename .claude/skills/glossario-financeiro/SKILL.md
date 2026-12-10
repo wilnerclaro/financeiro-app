@@ -224,6 +224,25 @@ A planilha não tem cartão. Regras decididas pelo Wilner (dezembro de 2026):
   cartão ("•••• 9774") sai da descrição e "- Parcela 4/4" vira "(Parcela 04 de
   04)". Pagamento e estorno vêm com "−R$" e não são importados.
 
+### Repetir lançamento (conta fixa)
+
+A planilha repete a conta fixa copiando a linha a cada mês. No app (decisão do
+Wilner, dezembro de 2026):
+
+- "Repetir até" é um mês, de 1 a 24 meses depois do primeiro. Cria uma cópia
+  por mês, com o mesmo valor, categoria, conta e descrição, todas com o mesmo
+  `repeticao_id`.
+- O primeiro segue a regra normal (pode nascer pago); as cópias nascem
+  `PENDENTE` e não mexem no saldo.
+- Mesmo dia nos meses seguintes; dia que não existe cai no último dia do mês
+  (31/07 → 31/08 → 30/09). O vencimento anda junto.
+- No cartão, cada cópia é uma compra no mesmo dia do mês seguinte e cai na
+  fatura dela. Parcelar e repetir juntos não é permitido.
+- "Cancelar os próximos" cancela o lançamento escolhido e os seguintes da mesma
+  repetição ainda pendentes; os pagos ficam como estão.
+- Pagar aceita o valor real (conta de luz que veio diferente); o saldo sai pelo
+  valor pago.
+
 ---
 
 ## Módulo: Carteira de Investimentos
@@ -390,6 +409,10 @@ meses já registrados (a meta atravessa anos) e o painel mostra os 12 meses do
 ano pedido. Percentual atingido = acumulado / necessidade (guarda → 0) e
 "falta" = necessidade − acumulado, mínimo 0 — os dois são do app, não da
 planilha.
+
+O acumulado de cada mês do painel = `acumuladoNoInicioDoAno` (investimento +
+aportes e juros dos anos anteriores) + aportes e juros do ano até aquele mês. Na
+tela, "Registrar aporte" soma ao aporte já gravado no mês; resgate subtrai.
 
 Valores de teste: necessidade 10000, investimento 2000, aportes 500 (dez/25),
 1000 + juros 50 (jan/26), 1000 − juros 20 (fev/26) → acumulado 4530,00,

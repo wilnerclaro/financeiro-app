@@ -1,0 +1,229 @@
+.voltar {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--e1);
+  margin-bottom: calc(var(--e8) * -0.5);
+  text-decoration: none;
+}
+
+.voltar:hover,
+.voltar:focus-visible {
+  color: var(--p-text-color);
+}
+
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e6);
+}
+
+.cab .aux {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2);
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e4) var(--e8);
+  padding: var(--e4) var(--e6);
+}
+
+.resumo > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  min-width: 0;
+}
+
+.linhas-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+}
+
+.valor {
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 600;
+}
+
+.geral p-progressbar {
+  margin-top: var(--e1);
+}
+
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+  padding: var(--e4) var(--e6);
+}
+
+.registrar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  padding: var(--e4) var(--e6);
+}
+
+.campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.campos p-inputnumber {
+  flex: 1 1 160px;
+  max-width: 240px;
+}
+
+.grafico {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  min-width: 0;
+  padding: var(--e4) var(--e6);
+}
+
+.cab-grafico {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+}
+
+.seletor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--r-ctl);
+}
+
+.area {
+  position: relative;
+  height: 240px;
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+.tabela-meta {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.tabela-meta caption {
+  padding: var(--e4) var(--e6) var(--e2);
+  text-align: left;
+}
+
+.tabela-meta th,
+.tabela-meta td {
+  padding: 6px var(--e2);
+  border-bottom: 1px solid var(--p-content-border-color);
+  white-space: nowrap;
+}
+
+.tabela-meta th:first-child {
+  padding-left: var(--e6);
+  text-align: left;
+  font-weight: 500;
+}
+
+.tabela-meta thead th {
+  color: var(--p-text-muted-color);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tabela-meta .n {
+  text-align: right;
+}
+
+.tabela-meta .acao {
+  width: 40px;
+  padding-right: var(--e4);
+}
+
+.tabela-meta tr.atual th:first-child {
+  box-shadow: inset 3px 0 0 var(--acao);
+}
+
+.tabela-meta .curto {
+  display: none;
+  text-decoration: none;
+}
+
+.tabela-meta tfoot th,
+.tabela-meta tfoot td {
+  border-bottom: 0;
+}
+
+.des {
+  color: var(--des);
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.dialogo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+}
+
+@media (max-width: 600px) {
+  .resumo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--e3) var(--e4);
+  }
+
+  .geral {
+    grid-column: 1 / -1;
+  }
+
+  .valor {
+    font-size: 18px;
+  }
+
+  .registrar,
+  .grafico,
+  .aviso {
+    padding: var(--e3) var(--e4);
+  }
+
+  .tabela-meta th:first-child,
+  .tabela-meta caption {
+    padding-left: var(--e4);
+  }
+
+  .tabela-meta th,
+  .tabela-meta td {
+    padding-inline: 6px;
+  }
+
+  .tabela-meta .acao {
+    width: 32px;
+    padding-right: var(--e2);
+  }
+
+  .tabela-meta .longo {
+    display: none;
+  }
+
+  .tabela-meta .curto {
+    display: inline;
+  }
+}

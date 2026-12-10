@@ -13,6 +13,7 @@ import {
   Plus,
   Sun,
   Tags,
+  Target,
   Upload,
   Wallet,
 } from 'lucide';
@@ -38,6 +39,7 @@ const MENU: ItemDoMenu[] = [
   { rota: '/', rotulo: 'Início', icone: House },
   { rota: '/lancamentos', rotulo: 'Lançamentos', icone: List },
   { rota: '/orcamento', rotulo: 'Orçamento', icone: ChartPie },
+  { rota: '/metas', rotulo: 'Metas', icone: Target },
   { rota: '/categorias', rotulo: 'Categorias', icone: Tags },
   { rota: '/contas', rotulo: 'Contas', icone: Wallet },
 ];
@@ -65,14 +67,14 @@ export class Casca {
   private readonly router = inject(Router);
   protected readonly tema = inject(Tema);
   protected readonly importacao = inject(ImportacaoDeExtrato);
-  protected readonly icones = { ChartLine, CircleUser, LogOut, Moon, Plus, Sun, Upload };
+  protected readonly icones = { ChartLine, CircleUser, LogOut, Moon, Plus, Sun, Target, Upload };
   protected readonly menu = MENU;
   protected readonly menuDoCelular: ItemDoMenu[] = [
     MENU[0],
     MENU[1],
     { rota: '/lancar', rotulo: 'Lançar', icone: Plus },
     MENU[2],
-    MENU[4],
+    MENU[5],
   ];
   protected readonly nomeDoUsuario = computed(() => this.sessao.usuario()?.nome ?? '');
 

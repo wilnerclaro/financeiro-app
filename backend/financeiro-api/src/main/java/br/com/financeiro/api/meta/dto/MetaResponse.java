@@ -12,6 +12,11 @@ public record MetaResponse(
     BigDecimal investimentoInicial,
     boolean ativa,
     @Schema(description = "Investimento inicial + todos os aportes e juros.") BigDecimal acumulado,
+    @Schema(
+            description =
+                "Investimento inicial + aportes e juros dos anos anteriores ao ano pedido; somado"
+                    + " aos meses dá o acumulado mês a mês.")
+        BigDecimal acumuladoNoInicioDoAno,
     @Schema(description = "Acumulado / necessário, fração (1.0 = 100%).")
         BigDecimal percentualAtingido,
     @Schema(description = "Quanto falta para a necessidade; 0 se atingiu.") BigDecimal falta,

@@ -1,0 +1,258 @@
+<div class="pagina surgir">
+  <a routerLink="/metas" class="voltar aux">
+    <app-icone [icone]="icones.ArrowLeft" [tamanho]="14" />
+    Metas e sonhos
+  </a>
+
+  @if (recurso.error()) {
+    <app-estado-erro
+      titulo="Não foi possível carregar a meta."
+      mensagem="Verifique a conexão e tente de novo."
+      (tentar)="recurso.reload()"
+    />
+  } @else if (!meta()) {
+    <div class="esqueleto" aria-hidden="true">
+      <p-skeleton width="14rem" height="1.75rem" />
+      <div class="resumo superficie">
+        @for (x of [1, 2, 3]; track x) {
+          <div class="linhas-esqueleto">
+            <p-skeleton width="5rem" height=".75rem" />
+            <p-skeleton width="8rem" height="1.6rem" />
+          </div>
+        }
+      </div>
+      <p-skeleton height="260px" />
+    </div>
+  } @else if (meta(); as m) {
+    <header class="cab">
+      <div>
+        <h1 class="titulo-pagina">{{ m.nome }}</h1>
+        <p class="aux">
+          @if (m.atingida) {
+            <span class="selo ok">Atingida</span>
+          } @else if (!m.ativa) {
+            <span class="selo">Pausada</span>
+          }
+          Juntar {{ brl(m.valorNecessario) }} · começou com {{ brl(m.investimentoInicial) }}
+        </p>
+      </div>
+      <div class="acoes">
+        <p-button size="small" severity="secondary" [outlined]="true" (onClick)="pedido.set(m)">
+          <app-icone [icone]="icones.Pencil" />
+          <span>Editar meta</span>
+        </p-button>
+      </div>
+    </header>
+
+    <section class="resumo superficie" aria-label="Situação da meta">
+      <div>
+        <p class="rotulo">Acumulado</p>
+        <p class="valor num">{{ brl(m.acumulado) }}</p>
+      </div>
+      <div>
+        <p class="rotulo">Falta</p>
+        <p class="valor num" [class.ok]="m.atingida">
+          {{ m.atingida ? 'Nada' : brl(m.falta) }}
+        </p>
+      </div>
+      <div class="geral">
+        <p class="rotulo">Atingido</p>
+        <p class="valor num">{{ percentual(m.percentualAtingido) }}</p>
+        <p-progressbar
+          [value]="progresso(m)"
+          [showValue]="false"
+          [class]="'barra ' + (m.atingida ? 'ok' : 'rec')"
+          [attr.aria-label]="'Atingido: ' + percentual(m.percentualAtingido)"
+        />
+      </div>
+    </section>
+
+    @if (!m.ativa) {
+      <section class="aviso superficie" aria-live="polite">
+        <p>Meta pausada. Retome para registrar aportes.</p>
+        <p-button size="small" label="Retomar meta" (onClick)="retomar()" />
+      </section>
+    } @else if (podeRegistrar()) {
+      <form class="registrar superficie" (ngSubmit)="registrarMovimento()" novalidate>
+        <h2 class="titulo-secao">Registrar em {{ nomeDoMesAtual }}</h2>
+        <div class="campos">
+          <p-selectbutton
+            [options]="tiposDeMovimento"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="tipoDoMovimento()"
+            (ngModelChange)="tipoDoMovimento.set($event ?? tipoDoMovimento())"
+            name="tipo"
+            [allowEmpty]="false"
+            ariaLabelledBy="rotulo-tipo-movimento"
+          />
+          <span id="rotulo-tipo-movimento" class="sr-only">Aporte ou resgate</span>
+          <p-inputnumber
+            inputId="valor-movimento"
+            name="valor"
+            mode="currency"
+            currency="BRL"
+            locale="pt-BR"
+            [min]="0"
+            [ngModel]="valorDoMovimento()"
+            (ngModelChange)="valorDoMovimento.set($event)"
+            ariaLabel="Valor"
+            placeholder="R$ 0,00"
+          />
+          <p-button
+            type="submit"
+            label="Registrar"
+            [loading]="registrando()"
+            [disabled]="!valorDoMovimento()"
+          />
+        </div>
+        <p class="aux">Soma ao que já está em {{ nomeDoMesAtual }}. Juros e ajustes, na tabela.</p>
+      </form>
+    }
+
+    <section class="grafico superficie" aria-labelledby="grafico-t">
+      <div class="cab-grafico">
+        <h2 id="grafico-t" class="titulo-secao">
+          Acumulado mês a mês <span class="aux">· {{ ano() }}</span>
+        </h2>
+        <div class="seletor" role="group" aria-label="Ano">
+          <p-button
+            [text]="true"
+            severity="secondary"
+            size="small"
+            [ariaLabel]="'Ir para ' + (ano() - 1)"
+            (onClick)="mudarAno(-1)"
+          >
+            <app-icone [icone]="icones.ChevronLeft" />
+          </p-button>
+          <span class="medio" aria-live="polite">{{ ano() }}</span>
+          <p-button
+            [text]="true"
+            severity="secondary"
+            size="small"
+            [ariaLabel]="'Ir para ' + (ano() + 1)"
+            (onClick)="mudarAno(1)"
+          >
+            <app-icone [icone]="icones.ChevronRight" />
+          </p-button>
+        </div>
+      </div>
+      <div class="area" role="img" [attr.aria-label]="resumoDoGrafico()">
+        <p-chart
+          type="line"
+          [data]="dadosDoGrafico()"
+          [options]="opcoesDoGrafico()"
+          height="240px"
+        />
+      </div>
+    </section>
+
+    <section class="superficie rolagem" aria-labelledby="tabela-t">
+      <table class="tabela-meta">
+        <caption id="tabela-t" class="titulo-secao">
+          Aportes e juros de
+          {{
+            ano()
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Mês</th>
+            <th scope="col" class="n">Aporte</th>
+            <th scope="col" class="n">Juros</th>
+            <th scope="col" class="n">Acumulado</th>
+            <th scope="col"><span class="sr-only">Editar</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of linhas(); track l.mes) {
+            <tr [class.atual]="ano() === anoAtual && l.mes === mesAtual">
+              <th scope="row">
+                <span class="longo">{{ l.rotulo }}</span>
+                <abbr class="curto" [title]="l.rotulo">{{ l.rotuloCurto }}</abbr>
+              </th>
+              <td class="n num" [class.des]="l.aporte < 0">{{ l.aporte ? brl(l.aporte) : '—' }}</td>
+              <td class="n num" [class.des]="l.juros < 0">{{ l.juros ? brl(l.juros) : '—' }}</td>
+              <td class="n num medio">{{ l.acumulado === null ? '—' : brl(l.acumulado) }}</td>
+              <td class="acao">
+                @if (m.ativa) {
+                  <p-button
+                    [text]="true"
+                    severity="secondary"
+                    size="small"
+                    [ariaLabel]="'Editar ' + l.rotulo"
+                    (onClick)="editarMes(l)"
+                  >
+                    <app-icone [icone]="icones.Pencil" [tamanho]="14" />
+                  </p-button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td class="n num medio">{{ brl(totaisDoAno().aporte) }}</td>
+            <td class="n num medio">{{ brl(totaisDoAno().juros) }}</td>
+            <td></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  }
+</div>
+
+<p-dialog
+  [header]="mesEmEdicao()?.rotulo ?? ''"
+  [visible]="!!mesEmEdicao()"
+  (visibleChange)="$event ? null : mesEmEdicao.set(null)"
+  [modal]="true"
+  [draggable]="false"
+  appendTo="body"
+  [style]="{ width: 'min(420px, 92vw)' }"
+>
+  <form class="dialogo" (ngSubmit)="salvarMesEmEdicao()" novalidate>
+    <div class="campo">
+      <label for="aporte-mes" class="rotulo-campo">Aporte</label>
+      <p-inputnumber
+        inputId="aporte-mes"
+        name="aporte"
+        mode="currency"
+        currency="BRL"
+        locale="pt-BR"
+        [ngModel]="aporteDoMes()"
+        (ngModelChange)="aporteDoMes.set($event)"
+        fluid
+      />
+      <small class="aux">Negativo é resgate.</small>
+    </div>
+    <div class="campo">
+      <label for="juros-mes" class="rotulo-campo">Juros ou variação</label>
+      <p-inputnumber
+        inputId="juros-mes"
+        name="juros"
+        mode="currency"
+        currency="BRL"
+        locale="pt-BR"
+        [ngModel]="jurosDoMes()"
+        (ngModelChange)="jurosDoMes.set($event)"
+        fluid
+      />
+      <small class="aux">Rendimento, dividendos ou queda do mês; pode ser negativo.</small>
+    </div>
+    <button type="submit" hidden></button>
+  </form>
+  <ng-template #footer>
+    <p-button
+      label="Voltar"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="mesEmEdicao.set(null)"
+    />
+    <p-button label="Salvar mês" [loading]="salvandoMes()" (onClick)="salvarMesEmEdicao()" />
+  </ng-template>
+</p-dialog>
+
+<app-meta-dialogo [pedido]="pedido()" (fechar)="pedido.set(null)" (salva)="metaSalva()" />

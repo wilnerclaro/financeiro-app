@@ -177,6 +177,56 @@ describe('Lancamentos', () => {
     await responder();
   });
 
+  it('paga pelo valor real quando a conta veio diferente e não paga sem valor', async () => {
+    await responder();
+    tela()['abrirPagamento'](LANCAMENTOS[1]);
+    expect(tela()['valorDoPagamento']()).toBe(200);
+    tela()['valorDoPagamento'].set(null);
+    tela()['confirmarPagamento']();
+    http.expectNone('/api/lancamentos-financeiros/luz/pagar');
+
+    tela()['valorDoPagamento'].set(231.4);
+    tela()['confirmarPagamento']();
+    const pedido = http.expectOne('/api/lancamentos-financeiros/luz/pagar');
+    expect(pedido.request.body).toEqual({ dataPagamento: '2026-11-15', valor: 231.4 });
+    pedido.flush({});
+    await responder();
+  });
+
+  it('cancela os próximos de um lançamento repetido ainda em aberto', async () => {
+    const aluguel = lancamento({
+      id: 'aluguel',
+      descricao: 'Aluguel',
+      status: 'PENDENTE',
+      dataPagamento: null,
+      dataCompetencia: '2026-11-20',
+      repeticaoId: 'r1',
+    });
+    await responder([...LANCAMENTOS, aluguel]);
+    expect(acoesDe(aluguel).map((a) => a.label)).toEqual([
+      'Pagar',
+      'Editar',
+      'Cancelar lançamento',
+      'Cancelar os próximos',
+    ]);
+    expect(acoesDe({ ...aluguel, status: 'PAGO' }).map((a) => a.label)).not.toContain(
+      'Cancelar os próximos',
+    );
+    const avisos = vi.spyOn(TestBed.inject(MessageService), 'add');
+
+    acoesDe(aluguel)[3].command!({});
+    const pedido = http.expectOne('/api/lancamentos-financeiros/aluguel/cancelar-proximos');
+    expect(pedido.request.method).toBe('PATCH');
+    pedido.flush(null);
+    await responder();
+
+    tela()['confirmarCancelamentoDosProximos'](aluguel);
+    http
+      .expectOne('/api/lancamentos-financeiros/aluguel/cancelar-proximos')
+      .flush({ message: 'Não há.' }, { status: 400, statusText: 'x' });
+    expect(avisos).toHaveBeenLastCalledWith(expect.objectContaining({ detail: 'Não há.' }));
+  });
+
   it('avisa se o pagamento falha e permite fechar o diálogo', async () => {
     await responder();
     const avisos = vi.spyOn(TestBed.inject(MessageService), 'add');

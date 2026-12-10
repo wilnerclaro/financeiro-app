@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.UUID;
 
 public record CriarLancamentoFinanceiroRequest(
@@ -38,4 +39,12 @@ public record CriarLancamentoFinanceiroRequest(
                     + " vista).")
         @Min(value = 1, message = "As parcelas devem ficar entre 1 e 24.")
         @Max(value = 24, message = "As parcelas devem ficar entre 1 e 24.")
-        Integer parcelas) {}
+        Integer parcelas,
+    @Schema(
+            type = "string",
+            example = "2027-12",
+            description =
+                "Último mês (ano-mês) em que o lançamento se repete, até 24 meses depois do"
+                    + " primeiro. Cria um lançamento a pagar por mês; vazio não repete. No"
+                    + " cartão, conta a partir do mês da compra.")
+        YearMonth repetirAte) {}

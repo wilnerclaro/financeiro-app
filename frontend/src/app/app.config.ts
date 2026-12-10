@@ -18,6 +18,7 @@ import { autenticacaoInterceptor } from './core/auth/autenticacao.interceptor';
 import { Sessao } from './core/auth/sessao';
 import { Tema } from './core/config/tema';
 import { temaFinanceiro } from './core/config/tema-preset';
+import { traducaoPrimeNG } from './core/config/traducao-primeng';
 
 registerLocaleData(localePt);
 
@@ -30,6 +31,7 @@ export const appConfig: ApplicationConfig = {
       license: environment.primeuiLicense,
       ripple: true,
       theme: { preset: temaFinanceiro, options: { darkModeSelector: '.app-dark' } },
+      translation: traducaoPrimeNG,
     }),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     { provide: DEFAULT_CURRENCY_CODE, useValue: 'BRL' },

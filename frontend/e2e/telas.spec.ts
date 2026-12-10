@@ -221,6 +221,8 @@ for (const [rota, titulo] of [
   ['/orcamento/previsto', 'Editar previsto'],
   ['/contas', 'Contas'],
   ['/categorias', 'Categorias'],
+  ['/metas', 'Metas e sonhos'],
+  ['/metas/m1', 'Reserva de emergência'],
 ]) {
   test(`${rota} abre sem rolagem lateral`, async ({ page }) => {
     await simularApiDoApp(page);
@@ -236,7 +238,15 @@ for (const [rota, titulo] of [
   });
 }
 
-for (const rota of ['/', '/orcamento', '/orcamento/ano', '/lancamentos', '/contas']) {
+for (const rota of [
+  '/',
+  '/orcamento',
+  '/orcamento/ano',
+  '/lancamentos',
+  '/contas',
+  '/metas',
+  '/metas/m1',
+]) {
   test(`${rota} mostra o esqueleto animado enquanto carrega, sem rolagem lateral`, async ({
     page,
   }) => {
