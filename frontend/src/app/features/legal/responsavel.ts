@@ -1,5 +1,5 @@
 export const RESPONSAVEL = {
-  nome: 'Wilner Claro',
+  nome: 'Jireh Finanças',
   email: 'privacidade@jirehfinancas.tech',
   site: 'jirehfinancas.tech',
 } as const;
