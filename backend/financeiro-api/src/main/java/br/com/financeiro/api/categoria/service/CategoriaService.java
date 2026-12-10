@@ -156,6 +156,11 @@ public class CategoriaService {
     return categoriaRepository.buscarTodasDoUsuario(usuarioId);
   }
 
+  @Transactional
+  public void anonimizarDoUsuario(UUID usuarioId) {
+    categoriaRepository.anonimizarDoUsuario(usuarioId);
+  }
+
   private FonteReceita definirFonte(
       TipoCategoria tipo, Categoria categoriaPai, FonteReceita fonteInformada) {
     if (!TipoCategoria.RECEITA.equals(tipo)) {

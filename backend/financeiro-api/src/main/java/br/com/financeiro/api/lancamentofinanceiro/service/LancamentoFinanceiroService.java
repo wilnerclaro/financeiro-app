@@ -307,6 +307,16 @@ public class LancamentoFinanceiroService {
         conta == null ? null : conta.getId(), conta == null ? null : conta.getNome(), categorias);
   }
 
+  @Transactional(readOnly = true)
+  public List<LancamentoFinanceiro> listarTodosDoUsuario(UUID usuarioId) {
+    return lancamentoFinanceiroRepository.buscarTodosDoUsuario(usuarioId);
+  }
+
+  @Transactional
+  public void anonimizarDoUsuario(UUID usuarioId) {
+    lancamentoFinanceiroRepository.anonimizarDoUsuario(usuarioId);
+  }
+
   private record DadosDoLancamento(
       UUID contaId,
       UUID categoriaId,

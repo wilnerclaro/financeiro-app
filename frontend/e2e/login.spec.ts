@@ -56,14 +56,18 @@ test('entra só com o teclado e continua logado depois de recarregar', async ({ 
   expect(guardado).not.toContain('acesso-');
 });
 
-test('sair volta para o login e não restaura a sessão', async ({ page }) => {
+test('sair encerra a sessão no servidor, volta para o login e não restaura a sessão', async ({
+  page,
+}) => {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill('ana@exemplo.com');
   await page.getByLabel('Senha', { exact: true }).fill(SENHA_CERTA);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Resumo de / })).toBeVisible();
 
+  const encerramento = page.waitForRequest('**/api/auth/sair');
   await page.getByRole('button', { name: 'Sair' }).click();
+  expect((await encerramento).postDataJSON()).toEqual({ refreshToken: 'refresh-1' });
   await expect(page).toHaveURL(/\/login$/);
 
   await page.goto('/');

@@ -323,6 +323,7 @@ export interface ApiDoApp {
   lancamentosCriados: unknown[];
   faturasPagas: unknown[];
   rendimentosLancados: unknown[];
+  exclusoesDeConta: unknown[];
 }
 
 export async function simularApiDoApp(page: Page): Promise<ApiDoApp> {
@@ -330,6 +331,7 @@ export async function simularApiDoApp(page: Page): Promise<ApiDoApp> {
     lancamentosCriados: [],
     faturasPagas: [],
     rendimentosLancados: [],
+    exclusoesDeConta: [],
   };
   let compraPaga = false;
   await simularApiDeAutenticacao(page);
@@ -396,6 +398,13 @@ export async function simularApiDoApp(page: Page): Promise<ApiDoApp> {
     const corpo = r.request().postDataJSON();
     registro.lancamentosCriados.push(corpo);
     await json(r, lancamento({ ...corpo, id: 'novo' }), 201);
+  });
+  await page.route('**/api/minha-conta/dados', (r) =>
+    json(r, { usuario: { nome: 'Ana Souza', email: 'ana@exemplo.com' }, contas: CONTAS }),
+  );
+  await page.route('**/api/minha-conta', async (r) => {
+    registro.exclusoesDeConta.push(r.request().postDataJSON());
+    await r.fulfill({ status: 204 });
   });
   return registro;
 }

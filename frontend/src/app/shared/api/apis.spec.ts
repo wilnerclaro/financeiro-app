@@ -5,6 +5,7 @@ import { CategoriasApi } from './categorias-api';
 import { ContasApi } from './contas-api';
 import { InicioApi } from './inicio-api';
 import { LancamentosApi } from './lancamentos-api';
+import { MinhaContaApi } from './minha-conta-api';
 import { OrcamentoApi } from './orcamento-api';
 import { TransferenciasApi } from './transferencias-api';
 
@@ -45,6 +46,16 @@ describe('serviços da API', () => {
     pedido('GET', '/api/lancamentos-financeiros/faturas?contaId=c3&ano=2026&mes=11').flush({});
     api.pagarFatura({} as never).subscribe();
     pedido('PATCH', '/api/lancamentos-financeiros/faturas/pagar').flush({});
+  });
+
+  it('minha conta', () => {
+    const api = TestBed.inject(MinhaContaApi);
+    api.baixarDados().subscribe();
+    expect(pedido('GET', '/api/minha-conta/dados').request.responseType).toBe('blob');
+    api.excluir('ana@exemplo.com').subscribe();
+    expect(pedido('DELETE', '/api/minha-conta').request.body).toEqual({
+      email: 'ana@exemplo.com',
+    });
   });
 
   it('contas', () => {

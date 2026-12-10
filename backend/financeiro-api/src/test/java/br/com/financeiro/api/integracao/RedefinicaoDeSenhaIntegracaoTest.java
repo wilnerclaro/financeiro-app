@@ -24,7 +24,8 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
   @Autowired private JdbcTemplate jdbcTemplate;
 
   @Test
-  @DisplayName("o link do e-mail troca a senha: a nova entra e a antiga deixa de valer")
+  @DisplayName(
+      "o link do e-mail troca a senha: a nova entra, a antiga deixa de valer e as sessões caem")
   void trocaASenha() throws Exception {
     Sessao usuario = criarUsuario();
 
@@ -41,6 +42,7 @@ class RedefinicaoDeSenhaIntegracaoTest extends IntegracaoTest {
 
     entrar(usuario.email(), NOVA_SENHA).andExpect(status().isOk());
     entrar(usuario.email(), SENHA_PADRAO).andExpect(status().isUnauthorized());
+    consultar("/api/auth/eu", usuario).andExpect(status().isUnauthorized());
   }
 
   @Test

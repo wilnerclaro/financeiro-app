@@ -234,6 +234,16 @@ public class ContaService {
     return contaRepository.somarSaldoInvestido(usuarioId);
   }
 
+  @Transactional(readOnly = true)
+  public List<Conta> listarTodasDoUsuario(UUID usuarioId) {
+    return contaRepository.buscarTodasDoUsuario(usuarioId);
+  }
+
+  @Transactional
+  public void anonimizarDoUsuario(UUID usuarioId) {
+    contaRepository.anonimizarDoUsuario(usuarioId);
+  }
+
   private void validarDiasDaFatura(TipoConta tipo, Integer diaFechamento, Integer diaVencimento) {
     if (TipoConta.CARTAO_CREDITO.equals(tipo) && (diaFechamento == null || diaVencimento == null)) {
       throw new BusinessException(

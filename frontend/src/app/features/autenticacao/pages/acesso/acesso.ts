@@ -88,10 +88,14 @@ export class Acesso {
   readonly modo = input<ModoDeAcesso>('entrar');
   readonly voltar = input<string>();
   readonly senhaAlterada = input<string>();
+  readonly contaExcluida = input<string>();
 
   protected readonly criar = computed(() => this.modo() === 'criar');
   protected readonly avisarSenhaAlterada = computed(
     () => !this.criar() && this.senhaAlterada() !== undefined,
+  );
+  protected readonly avisarContaExcluida = computed(
+    () => !this.criar() && this.contaExcluida() !== undefined,
   );
   protected readonly envio = signal<Envio>('parado');
   protected readonly ocupado = computed(() => this.envio() !== 'parado');

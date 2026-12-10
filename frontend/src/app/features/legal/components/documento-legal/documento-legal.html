@@ -1,0 +1,42 @@
+<div class="pagina">
+  <div class="barra-topo">
+    <a routerLink="/" class="marca">
+      <span class="logo"><app-icone [icone]="icones.ChartLine" [tamanho]="18" [traco]="2" /></span>
+      financeiro
+    </a>
+    <p-button
+      [text]="true"
+      severity="secondary"
+      size="small"
+      [ariaLabel]="tema.escuro() ? 'Usar tema claro' : 'Usar tema escuro'"
+      (onClick)="tema.alternar()"
+    >
+      <app-icone [icone]="tema.escuro() ? icones.Sun : icones.Moon" />
+    </p-button>
+  </div>
+
+  <main class="documento" aria-labelledby="titulo-documento">
+    <a routerLink="/" class="voltar">
+      <app-icone [icone]="icones.ArrowLeft" [tamanho]="14" />
+      Voltar ao financeiro
+    </a>
+    <header>
+      <h1 id="titulo-documento">{{ titulo() }}</h1>
+      <p class="resumo">{{ resumo() }}</p>
+      <p class="atualizado">Última atualização: {{ atualizadoEm }}</p>
+    </header>
+
+    <ng-content />
+
+    <footer>
+      <p>
+        Dúvidas ou pedidos sobre seus dados:
+        <a [href]="'mailto:' + responsavel.email">{{ responsavel.email }}</a>
+      </p>
+      <nav aria-label="Documentos">
+        <a routerLink="/privacidade">Política de privacidade</a>
+        <a routerLink="/termos">Termos de uso</a>
+      </nav>
+    </footer>
+  </main>
+</div>
