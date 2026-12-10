@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { EllipsisVertical, Plus, Target } from 'lucide';
+import { ChevronRight, EllipsisVertical, Plus, Target } from 'lucide';
 import { MenuItem } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Menu } from 'primeng/menu';
@@ -44,7 +44,7 @@ export class Metas {
   private readonly avisos = inject(Avisos);
   private readonly ano = inject(AGORA)().getFullYear();
 
-  protected readonly icones = { EllipsisVertical, Plus, Target };
+  protected readonly icones = { ChevronRight, EllipsisVertical, Plus, Target };
   protected readonly brl = brl;
   protected readonly percentual = percentual;
 

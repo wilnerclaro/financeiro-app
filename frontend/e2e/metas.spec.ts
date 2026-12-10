@@ -53,3 +53,22 @@ test('edita os juros de um mês pela tabela da meta', async ({ page }) => {
   await expect(page.getByText('Mês salvo')).toBeVisible();
   expect(api.movimentosDeMetas.map((m) => m.corpo)).toEqual([{ aporte: 0, juros: -35.5 }]);
 });
+
+test('o cartão inteiro abre a meta e o Registrar aporte já foca o valor', async ({ page }) => {
+  await simularApiDoApp(page);
+  await entrar(page);
+  await page.goto('/metas');
+
+  await page.getByRole('listitem').filter({ hasText: 'Faltam R$ 5.470,00' }).click();
+  await expect(page).toHaveURL(/\/metas\/m1$/);
+  await page.goto('/metas');
+
+  await page.getByRole('button', { name: 'Ações de Reserva de emergência' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Pausar' })).toBeVisible();
+  await expect(page).toHaveURL(/\/metas$/);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Registrar aporte em Reserva de emergência' }).click();
+  await expect(page).toHaveURL(/\/metas\/m1\?registrar=aporte$/);
+  await expect(page.getByLabel('Valor', { exact: true })).toBeFocused();
+});

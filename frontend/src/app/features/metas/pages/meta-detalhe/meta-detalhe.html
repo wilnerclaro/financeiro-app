@@ -97,6 +97,7 @@
             [ngModel]="valorDoMovimento()"
             (ngModelChange)="valorDoMovimento.set($event)"
             ariaLabel="Valor"
+            [autofocus]="registrar() === 'aporte'"
             placeholder="R$ 0,00"
           />
           <p-button

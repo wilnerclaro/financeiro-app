@@ -44,10 +44,39 @@
 }
 
 .cartao {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--e2);
   padding: var(--e4);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.cartao:hover,
+.cartao:focus-within {
+  border-color: var(--p-text-muted-color);
+}
+
+.cartao p-button {
+  position: relative;
+  z-index: 1;
+}
+
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  margin-top: var(--e1);
+}
+
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .cartao.pausada {
@@ -70,8 +99,23 @@
   white-space: nowrap;
 }
 
-.nome:hover,
+.nome::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
 .nome:focus-visible {
+  outline: none;
+}
+
+.cartao:has(.nome:focus-visible) {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
+.cartao:hover .nome {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

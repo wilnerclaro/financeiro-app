@@ -110,13 +110,32 @@
                 de {{ brl(m.valorNecessario) }} · {{ percentual(m.percentualAtingido) }}</span
               >
             </p>
-            <p class="aux num">
-              @if (m.atingida) {
-                Meta atingida
+            <div class="rodape">
+              <p class="aux num">
+                @if (m.atingida) {
+                  Meta atingida
+                } @else {
+                  Faltam {{ brl(m.falta) }}
+                }
+              </p>
+              @if (m.ativa) {
+                <p-button
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  [routerLink]="['/metas', m.id]"
+                  [queryParams]="{ registrar: 'aporte' }"
+                  [ariaLabel]="'Registrar aporte em ' + m.nome"
+                >
+                  <app-icone [icone]="icones.Plus" />
+                  <span>Registrar aporte</span>
+                </p-button>
               } @else {
-                Faltam {{ brl(m.falta) }}
+                <span class="abrir aux">
+                  Ver detalhes <app-icone [icone]="icones.ChevronRight" [tamanho]="14" />
+                </span>
               }
-            </p>
+            </div>
           </li>
         }
       </ul>

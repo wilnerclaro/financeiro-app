@@ -76,6 +76,10 @@ describe('Metas e sonhos', () => {
       expect(tela()['progresso'](VIAGEM)).toBe(100);
       const link = fixture.nativeElement.querySelector('a.nome') as HTMLAnchorElement;
       expect(link.getAttribute('href')).toBe('/metas/m1');
+      const registrar = fixture.nativeElement.querySelector(
+        '[aria-label="Registrar aporte em Reserva de emergência"]',
+      ) as HTMLElement;
+      expect(registrar).not.toBeNull();
     });
 
     it('mostra o vazio com o convite para a primeira meta', async () => {
@@ -95,6 +99,8 @@ describe('Metas e sonhos', () => {
       http.expectOne('/api/metas?ano=2026&incluirInativas=true').flush(painelDeMetas([pausada]));
       await fixture.whenStable();
       expect(texto(fixture)).toContain('Pausada');
+      expect(texto(fixture)).toContain('Ver detalhes');
+      expect(texto(fixture)).not.toContain('Registrar aporte');
 
       expect(acoesDe(pausada).map((a) => a.label)).toEqual(['Editar', 'Retomar']);
       acoesDe(pausada)[1].command!({});

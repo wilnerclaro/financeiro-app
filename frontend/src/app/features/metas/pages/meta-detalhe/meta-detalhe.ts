@@ -76,6 +76,7 @@ export class MetaDetalhe {
   private readonly hoje = inject(AGORA)();
 
   readonly id = input.required<string>();
+  readonly registrar = input<string>();
 
   protected readonly icones = { ArrowLeft, ChevronLeft, ChevronRight, Pencil };
   protected readonly brl = brl;
