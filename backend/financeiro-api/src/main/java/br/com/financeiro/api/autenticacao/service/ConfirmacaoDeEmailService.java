@@ -87,6 +87,11 @@ public class ConfirmacaoDeEmailService {
     confirmacaoDeEmailRepository.encerrarPendentes(usuario.getId(), agora);
   }
 
+  @Transactional
+  public void cancelarPendentes(UUID usuarioId) {
+    confirmacaoDeEmailRepository.encerrarPendentes(usuarioId, OffsetDateTime.now(clock));
+  }
+
   private static MensagemDeEmail montarEmail(Usuario usuario, String link) {
     return MensagemDeEmail.comBotao(
         usuario.getEmail(),

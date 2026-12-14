@@ -66,8 +66,10 @@ describe('Casca', () => {
     )!;
   }
 
-  it('mostra o nome de quem entrou', () => {
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ana Souza');
+  it('mostra o nome de quem entrou, com link para Minha conta', () => {
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.usuario');
+    expect(link?.textContent).toContain('Ana Souza');
+    expect(link?.getAttribute('href')).toBe('/minha-conta');
   });
 
   it('sai da conta pelo botão Sair', () => {

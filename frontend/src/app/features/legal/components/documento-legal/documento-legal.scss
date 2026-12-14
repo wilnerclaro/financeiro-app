@@ -1,0 +1,136 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: var(--fundo);
+  color: var(--p-text-color);
+}
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e6);
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--e6) var(--e4) var(--e12);
+}
+
+.barra-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--p-text-color);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #34d399, #059669);
+  color: #fff;
+}
+
+.documento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  font-size: 14px;
+  color: var(--p-text-muted-color);
+  text-decoration: none;
+}
+
+.voltar:hover {
+  color: var(--p-text-color);
+}
+
+header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding-bottom: var(--e4);
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
+h1 {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.resumo {
+  font-size: 16px;
+  line-height: 26px;
+}
+
+.atualizado {
+  font-size: 13px;
+  color: var(--p-text-muted-color);
+}
+
+:host ::ng-deep section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  padding-top: var(--e3);
+}
+
+:host ::ng-deep h2 {
+  font-size: 19px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+:host ::ng-deep ul {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+:host ::ng-deep a {
+  color: var(--p-text-color);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  margin-top: var(--e6);
+  padding-top: var(--e4);
+  border-top: 1px solid var(--p-content-border-color);
+  font-size: 14px;
+  color: var(--p-text-muted-color);
+}
+
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e4);
+}

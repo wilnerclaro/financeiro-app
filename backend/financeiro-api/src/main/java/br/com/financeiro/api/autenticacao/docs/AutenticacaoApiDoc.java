@@ -122,7 +122,8 @@ public interface AutenticacaoApiDoc {
       description =
           "Troca a senha usando o código do link enviado por e-mail (o que vem depois de"
               + " #token=). A senha segue as regras do cadastro. Depois disso o link deixa de"
-              + " valer e o bloqueio por senhas erradas daquele e-mail é zerado.")
+              + " valer, o bloqueio por senhas erradas daquele e-mail é zerado e todas as"
+              + " sessões abertas da conta são encerradas.")
   @SecurityRequirements
   @ApiResponse(responseCode = "204", description = "Senha alterada")
   @ApiResponse(
@@ -168,4 +169,16 @@ public interface AutenticacaoApiDoc {
   @ApiResponse(responseCode = "200", description = "Usuário encontrado")
   @ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado")
   ResponseEntity<UsuarioResponse> eu(@UsuarioLogado UUID usuarioId);
+
+  @Operation(
+      summary = "Sair",
+      description =
+          "Encerra no servidor a sessão do refresh token enviado: ele e os tokens de acesso"
+              + " dessa sessão deixam de valer na hora. As sessões em outros aparelhos continuam."
+              + " Um refresh já inválido ou expirado também recebe 204, porque não há o que"
+              + " encerrar.")
+  @SecurityRequirements
+  @ApiResponse(responseCode = "204", description = "Sessão encerrada")
+  @ApiResponse(responseCode = "400", description = "Refresh token ausente")
+  ResponseEntity<Void> sair(@Valid @RequestBody RefreshTokenRequest request);
 }

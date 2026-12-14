@@ -13,6 +13,7 @@ import br.com.financeiro.api.transferencia.repository.TransferenciaRepository;
 import br.com.financeiro.api.usuario.service.UsuarioService;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -88,6 +89,16 @@ public class TransferenciaService {
     contaService.creditar(transferencia.getContaOrigem(), transferencia.getValor());
     contaService.debitar(transferencia.getContaDestino(), transferencia.getValor());
     transferencia.setCancelada(true);
+  }
+
+  @Transactional(readOnly = true)
+  public List<Transferencia> listarTodasDoUsuario(UUID usuarioId) {
+    return transferenciaRepository.buscarTodasDoUsuario(usuarioId);
+  }
+
+  @Transactional
+  public void anonimizarDoUsuario(UUID usuarioId) {
+    transferenciaRepository.anonimizarDoUsuario(usuarioId);
   }
 
   private Conta buscarContaAtiva(UUID contaId, UUID usuarioId, String papel) {

@@ -81,6 +81,14 @@
             </span>
           </p-message>
         }
+        @if (avisarContaExcluida() && !erro()) {
+          <p-message severity="success" role="status">
+            <span class="mensagem-erro">
+              <app-icone [icone]="icones.CircleCheck" />
+              <span>Sua conta foi excluída e seus dados pessoais foram apagados.</span>
+            </span>
+          </p-message>
+        }
         @if (erro(); as erro) {
           <p-message severity="error" role="alert">
             <span class="mensagem-erro">
@@ -197,6 +205,14 @@
         </p-button>
       </form>
 
+      @if (criar()) {
+        <p class="aceite aux">
+          Ao criar a conta, com e-mail ou com o Google, você concorda com os
+          <a routerLink="/termos" class="link">Termos de uso</a> e a
+          <a routerLink="/privacidade" class="link">Política de privacidade</a>.
+        </p>
+      }
+
       <p class="trocar">
         @if (criar()) {
           Já tem conta?
@@ -212,8 +228,12 @@
 
     <p class="rodape aux">
       <app-icone [icone]="icones.ShieldCheck" [tamanho]="14" />
-      Seus dados ficam só com você e sua família. Nada é vendido ou compartilhado.
+      Seus dados ficam só com você e sua família. Nada é vendido.
     </p>
+    <nav class="rodape-links aux" aria-label="Documentos">
+      <a routerLink="/privacidade">Política de privacidade</a>
+      <a routerLink="/termos">Termos de uso</a>
+    </nav>
   </main>
 
   <app-painel-acesso class="lado-visual" />

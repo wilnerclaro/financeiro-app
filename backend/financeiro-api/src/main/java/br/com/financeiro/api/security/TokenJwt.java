@@ -30,16 +30,20 @@ public class TokenJwt {
   public static final String TIPO_ACESSO = "acesso";
   public static final String TIPO_REFRESH = "refresh";
   public static final String CLAIM_EMAIL = "email";
+  public static final String CLAIM_SESSAO = "sessao";
 
   private final JwtPropriedades propriedades;
   private final Clock clock;
+  private final VerificadorDeSessao verificadorDeSessao;
   private final JwtEncoder codificador;
   private final JwtDecoder decodificadorDeAcesso;
   private final JwtDecoder decodificadorDeRefresh;
 
-  public TokenJwt(JwtPropriedades propriedades, Clock clock) {
+  public TokenJwt(
+      JwtPropriedades propriedades, Clock clock, VerificadorDeSessao verificadorDeSessao) {
     this.propriedades = propriedades;
     this.clock = clock;
+    this.verificadorDeSessao = verificadorDeSessao;
 
     SecretKey chave =
         new SecretKeySpec(propriedades.segredo().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
@@ -48,16 +52,18 @@ public class TokenJwt {
     this.decodificadorDeRefresh = criarDecodificador(chave, TIPO_REFRESH);
   }
 
-  public String gerarTokenDeAcesso(UUID usuarioId, String email) {
-    return gerar(usuarioId, email, TIPO_ACESSO, propriedades.duracaoAcesso().getSeconds());
+  public String gerarTokenDeAcesso(SessaoDoToken sessao, String email) {
+    return gerar(sessao, email, TIPO_ACESSO, propriedades.duracaoAcesso().getSeconds());
   }
 
-  public String gerarTokenDeRefresh(UUID usuarioId, String email) {
-    return gerar(usuarioId, email, TIPO_REFRESH, propriedades.duracaoRefresh().getSeconds());
+  public String gerarTokenDeRefresh(SessaoDoToken sessao, String email) {
+    return gerar(sessao, email, TIPO_REFRESH, propriedades.duracaoRefresh().getSeconds());
   }
 
-  public UUID validarTokenDeRefresh(String token) {
-    return UUID.fromString(decodificadorDeRefresh.decode(token).getSubject());
+  public SessaoDoToken validarTokenDeRefresh(String token) {
+    Jwt jwt = decodificadorDeRefresh.decode(token);
+    return new SessaoDoToken(
+        UUID.fromString(jwt.getSubject()), UUID.fromString(jwt.getClaimAsString(CLAIM_SESSAO)));
   }
 
   public JwtDecoder decodificadorDeAcesso() {
@@ -68,17 +74,18 @@ public class TokenJwt {
     return propriedades.duracaoAcesso().getSeconds();
   }
 
-  private String gerar(UUID usuarioId, String email, String tipo, long duracaoEmSegundos) {
+  private String gerar(SessaoDoToken sessao, String email, String tipo, long duracaoEmSegundos) {
     Instant agora = clock.instant();
     JwtClaimsSet claims =
         JwtClaimsSet.builder()
             .issuer(propriedades.emissor())
-            .subject(usuarioId.toString())
+            .subject(sessao.usuarioId().toString())
             .issuedAt(agora)
             .expiresAt(agora.plusSeconds(duracaoEmSegundos))
             .id(UUID.randomUUID().toString())
             .claim(CLAIM_TIPO, tipo)
             .claim(CLAIM_EMAIL, email)
+            .claim(CLAIM_SESSAO, sessao.sessaoId().toString())
             .build();
     JwsHeader cabecalho = JwsHeader.with(MacAlgorithm.HS256).build();
     return codificador.encode(JwtEncoderParameters.from(cabecalho, claims)).getTokenValue();
@@ -98,9 +105,32 @@ public class TokenJwt {
                 : OAuth2TokenValidatorResult.failure(
                     new OAuth2Error("invalid_token", "Tipo de token inválido.", null));
 
+    OAuth2TokenValidator<Jwt> validadorDeSessao =
+        jwt ->
+            sessaoAberta(jwt)
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(
+                    new OAuth2Error("invalid_token", "Sessão encerrada.", null));
+
     decodificador.setJwtValidator(
         new DelegatingOAuth2TokenValidator<>(
-            validadorDeValidade, new JwtIssuerValidator(propriedades.emissor()), validadorDeTipo));
+            validadorDeValidade,
+            new JwtIssuerValidator(propriedades.emissor()),
+            validadorDeTipo,
+            validadorDeSessao));
     return decodificador;
+  }
+
+  private boolean sessaoAberta(Jwt jwt) {
+    String sessao = jwt.getClaimAsString(CLAIM_SESSAO);
+    if (sessao == null || jwt.getSubject() == null) {
+      return false;
+    }
+    try {
+      return verificadorDeSessao.estaAberta(
+          UUID.fromString(sessao), UUID.fromString(jwt.getSubject()));
+    } catch (IllegalArgumentException exception) {
+      return false;
+    }
   }
 }

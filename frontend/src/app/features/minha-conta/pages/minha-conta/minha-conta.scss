@@ -1,0 +1,71 @@
+p {
+  margin: 0;
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--e4);
+  margin: 0;
+  padding: var(--e4);
+}
+
+.dados div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  min-width: 0;
+}
+
+.dados dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e4);
+  padding: var(--e4);
+  line-height: 22px;
+}
+
+.perigo {
+  border-color: color-mix(in srgb, var(--p-red-500) 40%, var(--p-content-border-color));
+}
+
+.icone-texto {
+  vertical-align: -2px;
+  margin-right: var(--e1);
+}
+
+.documentos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e4);
+}
+
+.dialogo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+  line-height: 22px;
+}
+
+.rotulo-campo strong {
+  overflow-wrap: anywhere;
+}
+
+.mensagem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+}
+
+.botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--e2);
+}

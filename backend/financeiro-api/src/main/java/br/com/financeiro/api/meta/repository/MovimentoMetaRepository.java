@@ -30,4 +30,12 @@ public interface MovimentoMetaRepository extends JpaRepository<MovimentoMeta, UU
             """)
   Optional<MovimentoMeta> buscarDoMes(
       @Param("metaId") UUID metaId, @Param("ano") Integer ano, @Param("mes") Integer mes);
+
+  @Query(
+      """
+      SELECT mm FROM MovimentoMeta mm
+      WHERE mm.meta.usuario.id = :usuarioId
+      ORDER BY mm.ano, mm.mes
+      """)
+  List<MovimentoMeta> buscarDoUsuario(@Param("usuarioId") UUID usuarioId);
 }

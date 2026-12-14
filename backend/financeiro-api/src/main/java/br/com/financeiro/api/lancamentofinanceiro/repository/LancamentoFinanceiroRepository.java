@@ -15,6 +15,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -142,4 +143,20 @@ public interface LancamentoFinanceiroRepository
       @Param("tipo") TipoLancamentoFinanceiro tipo,
       @Param("desde") OffsetDateTime desde,
       Pageable pageable);
+
+  @Query(
+      """
+      SELECT l FROM LancamentoFinanceiro l
+      WHERE l.usuario.id = :usuarioId
+      ORDER BY l.dataCompetencia, l.criadoEm
+      """)
+  List<LancamentoFinanceiro> buscarTodosDoUsuario(@Param("usuarioId") UUID usuarioId);
+
+  @Modifying
+  @Query(
+      """
+      UPDATE LancamentoFinanceiro l SET l.descricao = 'Lançamento', l.observacao = NULL
+      WHERE l.usuario.id = :usuarioId
+      """)
+  int anonimizarDoUsuario(@Param("usuarioId") UUID usuarioId);
 }

@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import {
   ChartLine,
   ChartPie,
+  CircleUser,
   House,
   IconNode,
   List,
@@ -64,7 +65,7 @@ export class Casca {
   private readonly router = inject(Router);
   protected readonly tema = inject(Tema);
   protected readonly importacao = inject(ImportacaoDeExtrato);
-  protected readonly icones = { ChartLine, LogOut, Moon, Plus, Sun, Upload };
+  protected readonly icones = { ChartLine, CircleUser, LogOut, Moon, Plus, Sun, Upload };
   protected readonly menu = MENU;
   protected readonly menuDoCelular: ItemDoMenu[] = [
     MENU[0],

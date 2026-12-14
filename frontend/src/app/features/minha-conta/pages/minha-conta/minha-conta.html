@@ -1,0 +1,137 @@
+<div class="pagina surgir">
+  <header class="cab">
+    <div>
+      <h1 class="titulo-pagina">Minha conta</h1>
+      <p class="aux">Seus dados de acesso e o que fazer com as suas informações.</p>
+    </div>
+  </header>
+
+  <section class="secao" aria-labelledby="titulo-dados-de-acesso">
+    <h2 id="titulo-dados-de-acesso" class="titulo-secao">Dados de acesso</h2>
+    <dl class="superficie dados">
+      <div>
+        <dt class="aux">Nome</dt>
+        <dd>{{ usuario()?.nome }}</dd>
+      </div>
+      <div>
+        <dt class="aux">E-mail</dt>
+        <dd>
+          {{ usuario()?.email }}
+          <span class="aux">{{
+            usuario()?.emailConfirmado ? '· confirmado' : '· não confirmado'
+          }}</span>
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-baixar">
+    <h2 id="titulo-baixar" class="titulo-secao">Baixar meus dados</h2>
+    <div class="superficie bloco">
+      <p>
+        Um arquivo com tudo o que você cadastrou: contas e cartões, categorias, lançamentos,
+        transferências, orçamento e metas. Serve como cópia para guardar ou para levar a outro app.
+      </p>
+      <p-button
+        [outlined]="true"
+        severity="secondary"
+        [loading]="baixando()"
+        [disabled]="baixando()"
+        (onClick)="baixarDados()"
+      >
+        @if (baixando()) {
+          <span>Preparando o arquivo…</span>
+        } @else {
+          <app-icone [icone]="icones.Download" />
+          <span>Baixar meus dados</span>
+        }
+      </p-button>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-privacidade">
+    <h2 id="titulo-privacidade" class="titulo-secao">Privacidade</h2>
+    <div class="superficie bloco">
+      <p>
+        <app-icone [icone]="icones.ShieldCheck" [tamanho]="15" class="icone-texto" />
+        Seus dados servem só para o app funcionar para você. Nada é vendido.
+      </p>
+      <nav class="documentos" aria-label="Documentos">
+        <a routerLink="/privacidade" class="link">Política de privacidade</a>
+        <a routerLink="/termos" class="link">Termos de uso</a>
+      </nav>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-excluir">
+    <h2 id="titulo-excluir" class="titulo-secao">Excluir minha conta</h2>
+    <div class="superficie bloco perigo">
+      <p>
+        Apaga seu nome, e-mail, senha, o vínculo com o Google e tudo o que você escreveu, e encerra
+        o acesso em todos os aparelhos. Não dá para desfazer. Se quiser guardar uma cópia, baixe
+        seus dados antes.
+      </p>
+      <p-button severity="danger" [outlined]="true" (onClick)="abrirExclusao()">
+        <app-icone [icone]="icones.Trash2" />
+        <span>Excluir minha conta</span>
+      </p-button>
+    </div>
+  </section>
+</div>
+
+<p-dialog
+  header="Excluir minha conta"
+  [visible]="dialogoAberto()"
+  (visibleChange)="$event ? null : fecharExclusao()"
+  [modal]="true"
+  [draggable]="false"
+  [closable]="!excluindo()"
+  [style]="{ width: 'min(460px, 92vw)' }"
+>
+  <form class="dialogo" (ngSubmit)="excluir()" novalidate>
+    <p>
+      Isto apaga seus dados pessoais agora e não tem volta. Os números que sobrarem ficam sem
+      nenhuma ligação com você.
+    </p>
+    @if (erroAoExcluir(); as erro) {
+      <p-message severity="error" role="alert">
+        <span class="mensagem">
+          <app-icone [icone]="icones.CircleAlert" />
+          <span>{{ erro }}</span>
+        </span>
+      </p-message>
+    }
+    <div class="campo">
+      <label for="confirmar-email" class="rotulo-campo">
+        Para confirmar, digite seu e-mail: <strong>{{ usuario()?.email }}</strong>
+      </label>
+      <input
+        pInputText
+        id="confirmar-email"
+        name="email"
+        type="email"
+        autocomplete="off"
+        [ngModel]="emailDigitado()"
+        (ngModelChange)="emailDigitado.set($event)"
+        fluid
+      />
+    </div>
+    <div class="botoes">
+      <p-button
+        type="button"
+        [text]="true"
+        severity="secondary"
+        label="Cancelar"
+        [disabled]="excluindo()"
+        (onClick)="fecharExclusao()"
+      />
+      <p-button
+        type="submit"
+        severity="danger"
+        [loading]="excluindo()"
+        [disabled]="!emailConfere() || excluindo()"
+        [label]="excluindo() ? 'Excluindo…' : 'Excluir para sempre'"
+      />
+    </div>
+  </form>
+</p-dialog>

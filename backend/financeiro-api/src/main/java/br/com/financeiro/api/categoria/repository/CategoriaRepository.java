@@ -139,4 +139,12 @@ public interface CategoriaRepository extends JpaRepository<Categoria, UUID> {
             """,
       nativeQuery = true)
   void copiarSubcategoriasPadrao(@Param("usuarioId") UUID usuarioId);
+
+  @Modifying
+  @Query(
+      """
+      UPDATE Categoria c SET c.nome = CONCAT('Categoria ', CAST(c.id AS String))
+      WHERE c.usuario.id = :usuarioId
+      """)
+  int anonimizarDoUsuario(@Param("usuarioId") UUID usuarioId);
 }

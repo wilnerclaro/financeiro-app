@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Locale;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,6 +33,7 @@ public class RedefinicaoDeSenhaService {
 
   private final RedefinicaoDeSenhaRepository redefinicaoDeSenhaRepository;
   private final UsuarioService usuarioService;
+  private final SessaoService sessaoService;
   private final PasswordEncoder passwordEncoder;
   private final LimitadorDeTentativas limitadorDeTentativas;
   private final ApplicationEventPublisher publicadorDeEventos;
@@ -73,7 +75,13 @@ public class RedefinicaoDeSenhaService {
     }
     usuarioService.salvar(usuario);
     redefinicaoDeSenhaRepository.encerrarPendentes(usuario.getId(), agora);
+    sessaoService.encerrarTodas(usuario.getId());
     limitadorDeTentativas.limpar(TipoTentativa.LOGIN_POR_EMAIL, usuario.getEmail());
+  }
+
+  @Transactional
+  public void cancelarPendentes(UUID usuarioId) {
+    redefinicaoDeSenhaRepository.encerrarPendentes(usuarioId, OffsetDateTime.now(clock));
   }
 
   private void enviarLink(Usuario usuario) {

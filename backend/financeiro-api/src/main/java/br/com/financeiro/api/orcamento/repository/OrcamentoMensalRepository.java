@@ -59,4 +59,12 @@ public interface OrcamentoMensalRepository extends JpaRepository<OrcamentoMensal
       @Param("usuarioId") UUID usuarioId,
       @Param("inicio") LocalDate inicio,
       @Param("fim") LocalDate fim);
+
+  @Query(
+      """
+      SELECT o FROM OrcamentoMensal o
+      WHERE o.usuario.id = :usuarioId
+      ORDER BY o.ano, o.mes
+      """)
+  List<OrcamentoMensal> buscarTodosDoUsuario(@Param("usuarioId") UUID usuarioId);
 }

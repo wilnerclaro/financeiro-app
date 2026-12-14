@@ -14,6 +14,7 @@ import br.com.financeiro.api.common.util.NormalizadorTexto;
 import br.com.financeiro.api.security.GooglePropriedades;
 import br.com.financeiro.api.security.IdentidadeGoogle;
 import br.com.financeiro.api.security.LimitadorDeTentativas;
+import br.com.financeiro.api.security.SessaoDoToken;
 import br.com.financeiro.api.security.TipoTentativa;
 import br.com.financeiro.api.security.TokenJwt;
 import br.com.financeiro.api.security.VerificadorTokenGoogle;
@@ -48,6 +49,7 @@ public class AutenticacaoService {
   private final GooglePropriedades googlePropriedades;
   private final LimitadorDeTentativas limitadorDeTentativas;
   private final ConfirmacaoDeEmailService confirmacaoDeEmailService;
+  private final SessaoService sessaoService;
   private final Clock clock;
 
   @Transactional
@@ -88,7 +90,7 @@ public class AutenticacaoService {
         googlePropriedades.configurado() ? googlePropriedades.clientId() : null);
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public TokenResponse login(LoginRequest request, String ip) {
     String email = normalizarEmail(request.email());
     limitadorDeTentativas.verificar(TipoTentativa.LOGIN_POR_EMAIL, email);
@@ -116,12 +118,18 @@ public class AutenticacaoService {
 
   @Transactional(readOnly = true)
   public TokenResponse renovar(RefreshTokenRequest request, String ip) {
-    Usuario usuario =
-        limitandoFalhas(
-            TipoTentativa.RENOVACAO_POR_IP, ip, () -> buscarDonoDoRefresh(request.refreshToken()));
+    return limitandoFalhas(
+        TipoTentativa.RENOVACAO_POR_IP, ip, () -> renovarSessao(request.refreshToken()));
+  }
 
-    validarAtivo(usuario);
-    return emitirTokens(usuario);
+  @Transactional
+  public void sair(RefreshTokenRequest request) {
+    try {
+      SessaoDoToken sessao = tokenJwt.validarTokenDeRefresh(request.refreshToken());
+      sessaoService.encerrar(sessao.sessaoId(), sessao.usuarioId());
+    } catch (JwtException exception) {
+      return;
+    }
   }
 
   @Transactional(readOnly = true)
@@ -139,18 +147,21 @@ public class AutenticacaoService {
     }
   }
 
-  private Usuario buscarDonoDoRefresh(String refreshToken) {
-    UUID usuarioId;
+  private TokenResponse renovarSessao(String refreshToken) {
+    SessaoDoToken sessao;
 
     try {
-      usuarioId = tokenJwt.validarTokenDeRefresh(refreshToken);
+      sessao = tokenJwt.validarTokenDeRefresh(refreshToken);
     } catch (JwtException exception) {
       throw new NaoAutenticadoException(REFRESH_INVALIDO);
     }
 
-    return usuarioService
-        .buscarSeExistir(usuarioId)
-        .orElseThrow(() -> new NaoAutenticadoException(REFRESH_INVALIDO));
+    Usuario usuario =
+        usuarioService
+            .buscarSeExistir(sessao.usuarioId())
+            .orElseThrow(() -> new NaoAutenticadoException(REFRESH_INVALIDO));
+    validarAtivo(usuario);
+    return emitirTokens(usuario, sessao);
   }
 
   private Usuario ligarOuCriarUsuarioDoGoogle(IdentidadeGoogle identidade) {
@@ -171,6 +182,7 @@ public class AutenticacaoService {
     }
     usuario.setSenhaHash(null);
     usuario.setEmailConfirmadoEm(agora);
+    sessaoService.encerrarTodas(usuario.getId());
     return usuarioService.salvar(usuario);
   }
 
@@ -197,9 +209,13 @@ public class AutenticacaoService {
   }
 
   private TokenResponse emitirTokens(Usuario usuario) {
+    return emitirTokens(usuario, new SessaoDoToken(usuario.getId(), sessaoService.abrir(usuario)));
+  }
+
+  private TokenResponse emitirTokens(Usuario usuario, SessaoDoToken sessao) {
     return new TokenResponse(
-        tokenJwt.gerarTokenDeAcesso(usuario.getId(), usuario.getEmail()),
-        tokenJwt.gerarTokenDeRefresh(usuario.getId(), usuario.getEmail()),
+        tokenJwt.gerarTokenDeAcesso(sessao, usuario.getEmail()),
+        tokenJwt.gerarTokenDeRefresh(sessao, usuario.getEmail()),
         "Bearer",
         tokenJwt.duracaoAcessoEmSegundos(),
         paraResponse(usuario));

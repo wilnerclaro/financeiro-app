@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -36,4 +37,12 @@ public interface MetaRepository extends JpaRepository<Meta, UUID> {
       @Param("usuarioId") UUID usuarioId,
       @Param("nome") String nome,
       @Param("idIgnorado") UUID idIgnorado);
+
+  @Modifying
+  @Query(
+      """
+      UPDATE Meta m SET m.nome = CONCAT('Meta ', CAST(m.id AS String))
+      WHERE m.usuario.id = :usuarioId
+      """)
+  int anonimizarDoUsuario(@Param("usuarioId") UUID usuarioId);
 }

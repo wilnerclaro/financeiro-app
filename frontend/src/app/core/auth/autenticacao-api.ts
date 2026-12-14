@@ -14,6 +14,7 @@ export const ROTAS_DA_API_SEM_TOKEN = [
   `${BASE}/login`,
   `${BASE}/cadastro`,
   `${BASE}/refresh`,
+  `${BASE}/sair`,
   `${BASE}/google`,
   `${BASE}/configuracao`,
   `${BASE}/esqueci-senha`,
@@ -43,6 +44,10 @@ export class AutenticacaoApi {
 
   renovar(refreshToken: string): Observable<TokenResponse> {
     return this.http.post<TokenResponse>(`${BASE}/refresh`, { refreshToken });
+  }
+
+  sair(refreshToken: string): Observable<void> {
+    return this.http.post<void>(`${BASE}/sair`, { refreshToken });
   }
 
   esqueciSenha(email: string): Observable<void> {

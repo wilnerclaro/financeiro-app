@@ -26,13 +26,19 @@ externas em `usuario_identidades`; limite de tentativas em memória no login,
 cadastro, Google e renovação, com 429 e `Retry-After`; esqueci minha senha com
 link de 30 minutos e uso único, enviado por SMTP depois do commit; confirmação
 de e-mail no cadastro, com aviso no app e sem bloquear o uso; Entrar com Google
-num e-mail não confirmado confirma e apaga a senha anterior), `usuario`, `categoria` (com receita
+num e-mail não confirmado confirma e apaga a senha anterior; cada login abre uma
+linha em `sessoes` (V23) e os tokens levam o claim `sessao`, conferido a cada
+requisição; Sair encerra a sessão pelo refresh token, e nova senha ou Google
+assumindo a conta encerram todas), `usuario`, `categoria` (com receita
 ativa/passiva e categorias padrão da planilha no cadastro), `conta` (saldo
 guardado na conta com `@Version`; cartão de crédito com fechamento e
 vencimento), `lancamentofinanceiro` (ATRASADO calculado na leitura, fatura do
 cartão), `transferencia`, `orcamento` (Previsto x Realizado, resumo anual e avisos de
 limite a partir de 90% do previsto),
-`meta` (metas e sonhos) e `dashboardfinanceiro` (resumo mensal e tela Início
+`meta` (metas e sonhos), `minhaconta` (baixar os próprios dados em JSON e excluir a
+conta: nome, e-mail, senha, vínculo com o Google e textos livres são trocados por
+valores sem ligação com a pessoa, `usuarios.excluido_em` em V24, sem DELETE físico) e
+`dashboardfinanceiro` (resumo mensal e tela Início
 com o Independenciômetro e o total investido). Conta de investimento lança o
 rendimento pelo saldo do banco (`/api/lancamentos-financeiros/rendimentos`).
 `importacao` lê extrato de conta (OFX, CSV e PDF) e a fatura do cartão Inter,
@@ -50,7 +56,9 @@ conta com cartão ligado pergunta Débito ou Crédito.
 
 No front: Entrar e Criar conta (com Google), casca do app, tema e as telas do
 protótipo (`docs/frontend/prototipo-primeng22.md`) ligadas à API: Início,
-Lançar, Lançamentos, Orçamento, Contas e Categorias.
+Lançar, Lançamentos, Orçamento, Contas, Categorias e Minha conta. Política de privacidade
+(`/privacidade`) e Termos de uso (`/termos`) são públicos, em `features/legal`; o
+responsável e o e-mail de contato ficam em `features/legal/responsavel.ts`.
 
 Configuração inicial em `/configuracao-inicial`: objetivo de renda passiva,
 orçamento, contas e primeiro lançamento, com pausa/retomada por usuário no

@@ -103,6 +103,15 @@ describe('Acesso', () => {
       );
     });
 
+    it('avisa que a conta foi excluída quando volta da exclusão', async () => {
+      fixture.componentRef.setInput('contaExcluida', 'sim');
+      await fixture.whenStable();
+
+      expect(elemento().querySelector('[role="status"]')?.textContent).toContain(
+        'Sua conta foi excluída e seus dados pessoais foram apagados.',
+      );
+    });
+
     it('esconde o Google quando a API não tem Client ID', () => {
       expect(elemento().querySelector('.google')).toBeNull();
       expect(elemento().textContent).not.toContain('ou com e-mail');
