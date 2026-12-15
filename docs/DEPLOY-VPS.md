@@ -458,8 +458,9 @@ crontab -l
 
 O primeiro comando tem que listar os `.dump` com o nome legível. No Drive, pela
 web, a pasta `financeiro-backups` mostra os nomes embaralhados. O histórico do
-envio fica em `~/enviar-backup.log`. Se você já tinha um `~/enviar-backup.sh`
-com o mesmo conteúdo no cron, pode mantê-lo.
+envio fica em `~/enviar-backup.log`. Se o cron ainda chama um
+`~/enviar-backup.sh` antigo, troque pelo do repositório como no passo 2 do aviso
+abaixo.
 
 **4. Testar a restauração do Drive** uma vez por mês:
 
@@ -476,6 +477,62 @@ Tem que aparecer o cabeçalho do dump com `dbname: financeiro_db`.
 
 Se o provedor oferecer snapshot automático da VPS (a Hostinger tem um semanal),
 deixe ligado também.
+
+### Aviso por e-mail quando o backup falha
+
+O backup diário e o envio para o Drive avisam o
+[healthchecks.io](https://healthchecks.io) a cada execução: "deu certo" ou
+"falhou", com a mensagem de erro. O healthchecks.io manda e-mail quando chega
+uma falha **e também quando o aviso não chega no dia**, o que cobre o container
+parado, o cron que não rodou e a VPS fora do ar. Quando o backup volta a
+funcionar, chega outro e-mail avisando.
+
+**1. Criar os dois monitores.** No healthchecks.io, crie a conta grátis
+(plano Hobbyist) e clique em **Add Check** duas vezes:
+
+| Nome | Period | Grace Time |
+| --- | --- | --- |
+| Backup diário | 1 day | 1 hour |
+| Backup no Drive | 1 day | 1 hour |
+
+De cada um, copie o **Ping URL** (`https://hc-ping.com/...`). O e-mail da sua
+conta já vem ligado em **Integrations**.
+
+**2. Colocar os endereços no `.env`:**
+
+```bash
+# Na VPS
+cd ~/financeiro-app/deploy
+nano .env
+```
+
+Preencha `BACKUP_AVISO_URL` com o endereço do "Backup diário" e
+`BACKUP_DRIVE_AVISO_URL` com o do "Backup no Drive". Depois:
+
+```bash
+# Na VPS
+docker compose up -d backup
+crontab -l | sed 's#\$HOME/enviar-backup.sh#$HOME/financeiro-app/deploy/backup/enviar-backup.sh#' | crontab -
+crontab -l
+```
+
+O `crontab -l` tem que mostrar
+`30 4 * * * $HOME/financeiro-app/deploy/backup/enviar-backup.sh`. O
+`~/enviar-backup.sh` antigo não avisa ninguém e pode ser apagado.
+
+**3. Testar:**
+
+```bash
+# Na VPS
+cd ~/financeiro-app/deploy
+docker compose exec backup sh /usr/local/bin/backup.sh agora
+./backup/enviar-backup.sh
+curl -fsS -d "teste de falha" "$(sed -n 's/^BACKUP_AVISO_URL=//p' .env)/fail"
+```
+
+Os dois monitores ficam verdes depois dos dois primeiros comandos. O terceiro
+simula uma falha: o "Backup diário" fica vermelho e chega um e-mail. Rode o
+primeiro comando de novo para ele voltar ao verde.
 
 **Restaurar um backup** (apaga o banco atual e volta ao estado do arquivo):
 
