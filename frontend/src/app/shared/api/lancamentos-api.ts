@@ -36,8 +36,13 @@ export class LancamentosApi {
     return this.http.put<Lancamento>(`${BASE}/${id}`, request);
   }
 
-  pagar(id: string, dataPagamento: string): Observable<Lancamento> {
-    return this.http.patch<Lancamento>(`${BASE}/${id}/pagar`, { dataPagamento });
+  pagar(id: string, dataPagamento: string, valor?: number): Observable<Lancamento> {
+    const corpo = valor === undefined ? { dataPagamento } : { dataPagamento, valor };
+    return this.http.patch<Lancamento>(`${BASE}/${id}/pagar`, corpo);
+  }
+
+  cancelarProximos(id: string): Observable<void> {
+    return this.http.patch<void>(`${BASE}/${id}/cancelar-proximos`, null);
   }
 
   lancarRendimento(request: LancarRendimentoRequest): Observable<Lancamento> {

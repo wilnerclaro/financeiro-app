@@ -32,6 +32,18 @@ export function competenciaIso({ ano, mes }: MesDoAno): string {
   return `${ano}-${String(mes).padStart(2, '0')}`;
 }
 
+export function mesmoDiaMesesDepois(iso: string, meses: number): string {
+  const [ano, mes, dia] = iso.split('-').map(Number);
+  const alvo = somarMeses({ ano, mes }, meses);
+  const ultimo = new Date(alvo.ano, alvo.mes, 0).getDate();
+  const diaNoMes = String(Math.min(dia, ultimo)).padStart(2, '0');
+  return `${competenciaIso(alvo)}-${diaNoMes}`;
+}
+
+export function mesesEntre(de: MesDoAno, ate: MesDoAno): number {
+  return ate.ano * 12 + ate.mes - (de.ano * 12 + de.mes);
+}
+
 export function deDate(data: Date): string {
   return hojeIso(data);
 }

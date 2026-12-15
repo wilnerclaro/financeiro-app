@@ -339,6 +339,75 @@ describe('Lancar', () => {
     expect(tela()['ficaPago']()).toBe(false);
   });
 
+  it('repete nos próximos meses até o mês escolhido, com 12 meses de sugestão', async () => {
+    await carregarNovo();
+    const avisos = vi.spyOn(TestBed.inject(MessageService), 'add');
+    tela()['valor'].set(1500);
+    escolherCategoria('cat-moradia');
+    tela()['repetir'].set(true);
+    await fixture.whenStable();
+
+    expect(el().querySelector('#repetir-ate')).not.toBeNull();
+    expect(texto()).toContain(
+      '13 lançamentos, de 15/11/2026 a 15/11/2027. O primeiro já entra pago; os outros ficam pendentes.',
+    );
+    expect(tela()['limitesDoRepetir']()).toEqual({
+      minimo: new Date(2026, 11, 1),
+      maximo: new Date(2028, 10, 15),
+    });
+
+    tela()['pago'].set(false);
+    tela()['escolherRepetirAte'](new Date(2027, 4, 1));
+    await fixture.whenStable();
+    expect(texto()).toContain(
+      '7 lançamentos, de 15/11/2026 a 15/05/2027. Ficam pendentes até você pagar cada um.',
+    );
+    tela()['salvar'](true);
+
+    const pedido = http.expectOne('/api/lancamentos-financeiros');
+    expect(pedido.request.body).toEqual(
+      expect.objectContaining({ repetirAte: '2027-05', dataPagamento: null }),
+    );
+    pedido.flush(lancamento({ repeticaoId: 'r1' }));
+    expect(avisos).toHaveBeenCalledWith(
+      expect.objectContaining({ detail: expect.stringMatching(/todo mês até mai\/2027$/) }),
+    );
+    expect(tela()['repetir']()).toBe(false);
+  });
+
+  it('não repete no mesmo mês nem além de 24 meses', async () => {
+    await carregarNovo();
+    tela()['valor'].set(10);
+    escolherCategoria('cat-moradia');
+    tela()['repetir'].set(true);
+    tela()['escolherRepetirAte'](new Date(2026, 10, 1));
+    tela()['salvar'](false);
+    await fixture.whenStable();
+    expect(texto()).toContain('Escolha um mês depois do lançamento, em até 24 meses.');
+
+    tela()['escolherRepetirAte'](new Date(2028, 11, 1));
+    expect(tela()['valido']()).toBe(false);
+    http.expectNone('/api/lancamentos-financeiros');
+
+    tela()['repetir'].set(false);
+    expect(tela()['valido']()).toBe(true);
+  });
+
+  it('no cartão repete uma compra por fatura; parcelado não repete', async () => {
+    await carregarNovo();
+    tela()['escolherConta']('c3');
+    tela()['repetir'].set(true);
+    await fixture.whenStable();
+    expect(texto()).toContain('Uma compra em cada fatura.');
+    expect(texto()).not.toContain('Entra na fatura do cartão');
+
+    tela()['repetir'].set(false);
+    tela()['parcelas'].set(2);
+    await fixture.whenStable();
+    expect(tela()['podeRepetir']()).toBe(false);
+    expect(el().querySelector('#repetir')).toBeNull();
+  });
+
   it('faz transferência entre contas', async () => {
     await carregarNovo();
     tela()['escolherTipo']('TRANSFERENCIA');

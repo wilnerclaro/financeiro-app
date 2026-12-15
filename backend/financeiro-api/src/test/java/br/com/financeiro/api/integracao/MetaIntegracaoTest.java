@@ -43,11 +43,13 @@ class MetaIntegracaoTest extends IntegracaoTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalNecessario").value(10000.00))
         .andExpect(jsonPath("$.totalAcumulado").value(4530.00))
+        .andExpect(jsonPath("$.metas[0].acumuladoNoInicioDoAno").value(2500.00))
         .andExpect(jsonPath("$.metas[0].meses[0].aporte").value(1000.00))
         .andExpect(jsonPath("$.metas[0].meses[11].aporte").value(0.0))
         .andExpect(jsonPath("$.totaisPorMes[0].juros").value(50.00));
 
     consultar(URL + "?ano=2025", usuario)
+        .andExpect(jsonPath("$.metas[0].acumuladoNoInicioDoAno").value(2000.00))
         .andExpect(jsonPath("$.totaisPorMes[11].aporte").value(500.00));
   }
 

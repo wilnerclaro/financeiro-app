@@ -142,6 +142,10 @@ antes de consumi-lo.
   não recalcule.
 - `ATRASADO` é derivado pela API; o front não calcula atraso.
 - Nunca envie `usuarioId`: o usuário vem do token no servidor.
+- Na produção o Caddy manda um `Content-Security-Policy` sem `unsafe-inline`
+  para script: nada de `<script>` inline, `eval` ou atributo `on*=`, e o
+  `inlineCritical` do build segue desligado. Script, fonte, imagem ou iframe
+  de outro domínio só funciona depois de entrar no `deploy/Caddyfile`.
 
 Clients gerados do OpenAPI são bem-vindos quando o volume de endpoints
 justificar; nesse caso, o código gerado fica isolado, nunca é editado à mão e

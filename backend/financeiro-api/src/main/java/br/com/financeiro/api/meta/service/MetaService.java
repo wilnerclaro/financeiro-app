@@ -167,10 +167,15 @@ public class MetaService {
 
   static MetaResponse paraResponse(Meta meta, List<MovimentoMeta> movimentos, int ano) {
     BigDecimal acumulado = meta.getInvestimentoInicial();
+    BigDecimal noInicioDoAno = meta.getInvestimentoInicial();
     BigDecimal[] aportes = new BigDecimal[MESES_NO_ANO];
     BigDecimal[] juros = new BigDecimal[MESES_NO_ANO];
     for (MovimentoMeta movimento : movimentos) {
-      acumulado = acumulado.add(movimento.getAporte()).add(movimento.getJuros());
+      BigDecimal doMes = movimento.getAporte().add(movimento.getJuros());
+      acumulado = acumulado.add(doMes);
+      if (movimento.getAno() < ano) {
+        noInicioDoAno = noInicioDoAno.add(doMes);
+      }
       if (movimento.getAno() == ano) {
         aportes[movimento.getMes() - 1] = movimento.getAporte();
         juros[movimento.getMes() - 1] = movimento.getJuros();
@@ -192,6 +197,7 @@ public class MetaService {
         meta.getInvestimentoInicial(),
         Boolean.TRUE.equals(meta.getAtiva()),
         acumulado,
+        Dinheiro.arredondar(noInicioDoAno),
         Fracao.de(acumulado, meta.getValorNecessario()),
         falta,
         acumulado.compareTo(meta.getValorNecessario()) >= 0,
