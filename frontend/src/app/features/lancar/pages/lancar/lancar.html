@@ -277,6 +277,7 @@
                 [options]="opcoesDeParcelas()"
                 [ngModel]="parcelas()"
                 (ngModelChange)="parcelas.set($event ?? 1)"
+                [disabled]="vaiRepetir()"
                 scrollHeight="240px"
                 fluid
               />
@@ -302,11 +303,52 @@
         }
       </div>
 
-      @if (podeParcelar()) {
+      @if (podeParcelar() && !vaiRepetir()) {
         <p class="aux dica">
           <app-icone [icone]="icones.CreditCard" />
           {{ avisoDoCartao() }}
         </p>
+      }
+
+      @if (podeRepetir()) {
+        <div class="repetir">
+          <div class="interruptor">
+            <label for="repetir" class="rotulo-campo">
+              <app-icone [icone]="icones.Repeat" [tamanho]="16" />
+              Repetir nos próximos meses
+            </label>
+            <p-toggleswitch
+              inputId="repetir"
+              name="repetir"
+              [ngModel]="repetir()"
+              (ngModelChange)="repetir.set($event)"
+            />
+          </div>
+          @if (repetir()) {
+            <div class="campo">
+              <label for="repetir-ate" class="rotulo-campo">Repetir até</label>
+              <p-datepicker
+                inputId="repetir-ate"
+                name="repetirAte"
+                view="month"
+                dateFormat="mm/yy"
+                [ngModel]="repetirAte()"
+                (ngModelChange)="escolherRepetirAte($event)"
+                [minDate]="limitesDoRepetir().minimo"
+                [maxDate]="limitesDoRepetir().maximo"
+                [showIcon]="true"
+                iconDisplay="input"
+                [invalid]="!!erros().repetir"
+                fluid
+              />
+              @if (erros().repetir) {
+                <small class="erro">{{ erros().repetir }}</small>
+              } @else {
+                <small class="aux" aria-live="polite">{{ resumoDaRepeticao() }}</small>
+              }
+            </div>
+          }
+        </div>
       }
 
       <button

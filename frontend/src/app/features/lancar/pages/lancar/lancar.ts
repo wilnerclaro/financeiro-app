@@ -12,7 +12,7 @@ import {
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ChevronDown, ChevronUp, CreditCard, Plus } from 'lucide';
+import { ChevronDown, ChevronUp, CreditCard, Plus, Repeat } from 'lucide';
 import { Button } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
 import { InputNumber } from 'primeng/inputnumber';
@@ -43,8 +43,16 @@ import { EstadoErro } from '../../../../shared/components/estado-erro/estado-err
 import { Icone } from '../../../../shared/components/icone/icone';
 import { AGORA } from '../../../../shared/util/agora';
 import { Avisos } from '../../../../shared/util/avisos';
-import { deDate, hojeIso, paraDate } from '../../../../shared/util/datas';
-import { brl } from '../../../../shared/util/formatacao';
+import {
+  MesDoAno,
+  competenciaIso,
+  deDate,
+  hojeIso,
+  mesesEntre,
+  mesmoDiaMesesDepois,
+  paraDate,
+} from '../../../../shared/util/datas';
+import { brl, competenciaCurta, dataCompleta } from '../../../../shared/util/formatacao';
 import { dividirEmParcelas } from '../../../../shared/util/parcelas';
 import { valorDe } from '../../../../shared/util/recurso';
 import {
@@ -79,6 +87,10 @@ const FORMAS_DE_PAGAMENTO: { label: string; value: FormaDePagamento }[] = [
 ];
 
 const MAXIMO_DE_PARCELAS = 24;
+const MAXIMO_DE_MESES_REPETIDOS = 24;
+const MESES_REPETIDOS_SUGERIDOS = 12;
+
+const mesDe = (data: Date): MesDoAno => ({ ano: data.getFullYear(), mes: data.getMonth() + 1 });
 
 const porRotulo = (a: Opcao, b: Opcao) => a.label.localeCompare(b.label, 'pt-BR');
 
@@ -133,7 +145,7 @@ export class Lancar {
   protected readonly concluindoConfiguracao = signal(false);
   protected readonly erroNaConclusao = signal(false);
 
-  protected readonly icones = { ChevronDown, ChevronUp, CreditCard, Plus };
+  protected readonly icones = { ChevronDown, ChevronUp, CreditCard, Plus, Repeat };
   protected readonly tipos = TIPOS;
   protected readonly formasDePagamento = FORMAS_DE_PAGAMENTO;
 
@@ -146,6 +158,8 @@ export class Lancar {
   protected readonly contaDestinoId = signal<string | null>(null);
   protected readonly formaDePagamento = signal<FormaDePagamento>('DEBITO');
   protected readonly parcelas = signal(1);
+  protected readonly repetir = signal(false);
+  private readonly repetirAteEscolhido = signal<Date | null>(null);
   protected readonly data = signal<Date>(paraDate(hojeIso(this.agora())));
   protected readonly pago = signal(true);
   protected readonly descricao = signal('');
@@ -220,6 +234,43 @@ export class Lancar {
     const centavos = primeira === outra ? '' : ` A 1ª fica com os centavos: ${brl(primeira)}.`;
     return `Uma parcela em cada fatura, a partir da fatura desta compra.${centavos} Ficam pendentes até você pagar cada fatura.`;
   });
+  protected readonly podeRepetir = computed(
+    () =>
+      !this.editando() && !this.ehTransferencia() && !(this.podeParcelar() && this.parcelas() > 1),
+  );
+  protected readonly vaiRepetir = computed(() => this.podeRepetir() && this.repetir());
+  protected readonly repetirAte = computed(() => {
+    const escolhido = this.repetirAteEscolhido();
+    if (escolhido) {
+      return escolhido;
+    }
+    const sugerido = mesmoDiaMesesDepois(deDate(this.data()), MESES_REPETIDOS_SUGERIDOS);
+    return paraDate(sugerido);
+  });
+  protected readonly limitesDoRepetir = computed(() => {
+    const data = deDate(this.data());
+    const primeiro = paraDate(mesmoDiaMesesDepois(data, 1));
+    return {
+      minimo: new Date(primeiro.getFullYear(), primeiro.getMonth(), 1),
+      maximo: paraDate(mesmoDiaMesesDepois(data, MAXIMO_DE_MESES_REPETIDOS)),
+    };
+  });
+  private readonly mesesRepetidos = computed(() =>
+    mesesEntre(mesDe(this.data()), mesDe(this.repetirAte())),
+  );
+  protected readonly resumoDaRepeticao = computed(() => {
+    const meses = this.mesesRepetidos();
+    const data = deDate(this.data());
+    const periodo = `${meses + 1} lançamentos, de ${dataCompleta(data)} a ${dataCompleta(
+      mesmoDiaMesesDepois(data, meses),
+    )}.`;
+    if (this.ehCartao()) {
+      return `${periodo} Uma compra em cada fatura.`;
+    }
+    return this.ficaPago()
+      ? `${periodo} O primeiro já entra pago; os outros ficam pendentes.`
+      : `${periodo} Ficam pendentes até você pagar cada um.`;
+  });
   protected readonly dataFutura = computed(() => deDate(this.data()) > hojeIso(this.agora()));
   protected readonly podeMarcarPago = computed(() => !this.ehCartao() && !this.dataFutura());
   protected readonly ficaPago = computed(() => this.podeMarcarPago() && this.pago());
@@ -276,6 +327,11 @@ export class Lancar {
     categoria: !this.ehTransferencia() && !this.categoriaId() ? 'Escolha uma categoria.' : '',
     conta: !this.contaId() ? 'Escolha uma conta.' : '',
     destino: this.ehTransferencia() && !this.contaDestinoId() ? 'Escolha a conta de destino.' : '',
+    repetir:
+      this.vaiRepetir() &&
+      (this.mesesRepetidos() < 1 || this.mesesRepetidos() > MAXIMO_DE_MESES_REPETIDOS)
+        ? 'Escolha um mês depois do lançamento, em até 24 meses.'
+        : '',
   }));
 
   protected readonly valido = computed(() => Object.values(this.erros()).every((e) => !e));
@@ -322,6 +378,10 @@ export class Lancar {
     this.novaCategoria.set(null);
   }
 
+  protected escolherRepetirAte(data: Date | null): void {
+    this.repetirAteEscolhido.set(data);
+  }
+
   protected escolherConta(contaId: string | null): void {
     this.contaId.set(contaId);
     if (this.contaDestinoId() === contaId) {
@@ -352,6 +412,10 @@ export class Lancar {
     const descricao = this.descricaoFinal();
     const valor = this.valor()!;
     const parcelado = this.podeParcelar() && this.parcelas() > 1 ? ` em ${this.parcelas()}x` : '';
+    const ate = mesDe(this.repetirAte());
+    const repetido = this.vaiRepetir()
+      ? ` · todo mês até ${competenciaCurta(ate.ano, ate.mes)}`
+      : '';
     const pedido: Observable<Lancamento | null> = this.ehTransferencia()
       ? this.transferenciasApi.criar(this.pedidoDeTransferencia()).pipe(map(() => null))
       : this.editando()
@@ -363,7 +427,7 @@ export class Lancar {
         this.salvando.set(false);
         this.avisos.sucesso(
           this.editando() ? 'Lançamento atualizado' : 'Lançamento salvo',
-          `${descricao} · ${brl(valor)}${parcelado}`,
+          `${descricao} · ${brl(valor)}${parcelado}${repetido}`,
         );
         this.avisarSeChegouAoLimite(salvo);
         if (this.primeirosPassos()) {
@@ -518,6 +582,7 @@ export class Lancar {
       dataPagamento: this.ficaPago() ? data : null,
       observacao: this.observacao().trim() || null,
       ...(this.podeParcelar() ? { parcelas: this.parcelas() } : {}),
+      ...(this.vaiRepetir() ? { repetirAte: competenciaIso(mesDe(this.repetirAte())) } : {}),
     };
   }
 
@@ -534,6 +599,8 @@ export class Lancar {
   private limparParaOutro(): void {
     this.valor.set(null);
     this.parcelas.set(1);
+    this.repetir.set(false);
+    this.repetirAteEscolhido.set(null);
     this.escolherGrupo(null);
     this.descricao.set('');
     this.vencimento.set(null);

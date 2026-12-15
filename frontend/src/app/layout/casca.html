@@ -34,6 +34,14 @@
       <span>Novo lançamento</span>
       <kbd aria-hidden="true">N</kbd>
     </p-button>
+    <a
+      routerLink="/metas"
+      routerLinkActive="ativo"
+      class="atalho-topo so-celular-topo"
+      aria-label="Metas e sonhos"
+    >
+      <app-icone [icone]="icones.Target" />
+    </a>
     <app-sino-de-alertas />
     <p-button
       [text]="true"
@@ -56,9 +64,15 @@
       <app-icone [icone]="icones.CircleUser" />
       <span class="nome-usuario">{{ nomeDoUsuario() }}</span>
     </a>
-    <p-button [outlined]="true" severity="secondary" size="small" (onClick)="sair()">
+    <p-button
+      [outlined]="true"
+      severity="secondary"
+      size="small"
+      ariaLabel="Sair"
+      (onClick)="sair()"
+    >
       <app-icone [icone]="icones.LogOut" />
-      <span>Sair</span>
+      <span class="rotulo-sair">Sair</span>
     </p-button>
   </div>
 </header>

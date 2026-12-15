@@ -53,10 +53,15 @@ recebe a fatura importada pela conta. Compra no cartão pode ser parcelada (`par
 24): uma despesa pendente em cada fatura, centavos na 1ª parcela. Na fatura
 importada, "Parcela X de Y" cria as parcelas seguintes que ainda não existem. No Lançar, a
 conta com cartão ligado pergunta Débito ou Crédito.
+Lançamento pode se repetir todo mês (`repetirAte`, até 24 meses, V25): as cópias
+ficam pendentes com o mesmo `repeticao_id`, no cartão uma compra por fatura;
+"Cancelar os próximos" cancela este e os seguintes ainda pendentes. Pagar aceita
+o valor real (conta de luz).
 
 No front: Entrar e Criar conta (com Google), casca do app, tema e as telas do
 protótipo (`docs/frontend/prototipo-primeng22.md`) ligadas à API: Início,
-Lançar, Lançamentos, Orçamento, Contas, Categorias e Minha conta. Política de privacidade
+Lançar, Lançamentos, Orçamento, Metas (lista e detalhe com aporte do mês e
+gráfico do acumulado), Contas, Categorias e Minha conta. Política de privacidade
 (`/privacidade`) e Termos de uso (`/termos`) são públicos, em `features/legal`; o
 responsável e o e-mail de contato ficam em `features/legal/responsavel.ts`.
 

@@ -77,6 +77,21 @@
   text-decoration: none;
 }
 
+.atalho-topo {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--p-text-muted-color);
+}
+
+.so-celular-topo {
+  display: none;
+}
+
+.atalho-topo:hover,
+.atalho-topo.ativo,
 .usuario:hover,
 .usuario.ativo {
   color: var(--p-text-color);
@@ -108,7 +123,8 @@ kbd {
 }
 
 @media (max-width: 1320px) {
-  .rotulo-importar {
+  .rotulo-importar,
+  .nome-usuario {
     display: none;
   }
 }
@@ -128,7 +144,8 @@ kbd {
     margin-left: auto;
   }
 
-  .nome-usuario {
+  .nome-usuario,
+  .rotulo-sair {
     display: none;
   }
 
@@ -139,6 +156,10 @@ kbd {
   .menu,
   .so-largo-topo {
     display: none;
+  }
+
+  .so-celular-topo {
+    display: inline-grid;
   }
 
   .barra-inferior {

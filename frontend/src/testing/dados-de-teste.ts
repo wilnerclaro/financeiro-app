@@ -1,6 +1,8 @@
 import { Provider } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import {
+  Meta,
+  PainelMetas,
   AlertaDoOrcamento,
   AlertasDoOrcamento,
   Categoria,
@@ -47,6 +49,7 @@ export function lancamento(dados: Partial<Lancamento> = {}): Lancamento {
     dataCompra: null,
     status: 'PAGO',
     observacao: null,
+    repeticaoId: null,
     ...dados,
   };
 }
@@ -515,4 +518,40 @@ export function alerta(dados: Partial<AlertaDoOrcamento> = {}): AlertaDoOrcament
 
 export function alertas(lista: AlertaDoOrcamento[], mes = 11): AlertasDoOrcamento {
   return { ano: 2026, mes, percentualDeAlerta: 0.9, alertas: lista };
+}
+
+export function meta(dados: Partial<Meta> = {}): Meta {
+  return {
+    id: 'm1',
+    nome: 'Reserva de emergência',
+    valorNecessario: 10000,
+    investimentoInicial: 2000,
+    ativa: true,
+    acumulado: 4530,
+    acumuladoNoInicioDoAno: 2500,
+    percentualAtingido: 0.453,
+    falta: 5470,
+    atingida: false,
+    meses: Array.from({ length: 12 }, (_, i) => ({
+      mes: i + 1,
+      aporte: i === 0 || i === 1 ? 1000 : 0,
+      juros: i === 0 ? 50 : i === 1 ? -20 : 0,
+    })),
+    ...dados,
+  };
+}
+
+export function painelDeMetas(metas: Meta[] = [meta()]): PainelMetas {
+  const somar = (campo: 'valorNecessario' | 'acumulado') =>
+    metas.reduce((total, m) => total + m[campo], 0);
+  const totalNecessario = somar('valorNecessario');
+  const totalAcumulado = somar('acumulado');
+  return {
+    ano: 2026,
+    totalNecessario,
+    totalAcumulado,
+    percentualAtingido: totalNecessario ? totalAcumulado / totalNecessario : 0,
+    metas,
+    totaisPorMes: [],
+  };
 }

@@ -159,4 +159,18 @@ public interface LancamentoFinanceiroRepository
       WHERE l.usuario.id = :usuarioId
       """)
   int anonimizarDoUsuario(@Param("usuarioId") UUID usuarioId);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      """
+      UPDATE LancamentoFinanceiro l SET l.status = br.com.financeiro.api.lancamentofinanceiro.enums.StatusLancamentoFinanceiro.CANCELADO
+      WHERE l.usuario.id = :usuarioId
+        AND l.repeticaoId = :repeticaoId
+        AND l.status = br.com.financeiro.api.lancamentofinanceiro.enums.StatusLancamentoFinanceiro.PENDENTE
+        AND l.dataCompetencia >= :aPartirDe
+      """)
+  int cancelarPendentesDaRepeticao(
+      @Param("usuarioId") UUID usuarioId,
+      @Param("repeticaoId") UUID repeticaoId,
+      @Param("aPartirDe") LocalDate aPartirDe);
 }

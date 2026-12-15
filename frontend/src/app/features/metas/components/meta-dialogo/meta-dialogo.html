@@ -1,0 +1,68 @@
+<p-dialog
+  [header]="titulo()"
+  [visible]="!!pedido()"
+  (visibleChange)="$event ? null : fechar.emit()"
+  [modal]="true"
+  [draggable]="false"
+  appendTo="body"
+  [style]="{ width: 'min(440px, 92vw)' }"
+>
+  <form class="corpo" (ngSubmit)="salvar()" novalidate>
+    <div class="campo">
+      <label for="meta-nome" class="rotulo-campo">Nome</label>
+      <input
+        pInputText
+        id="meta-nome"
+        name="nome"
+        maxlength="120"
+        [ngModel]="nome()"
+        (ngModelChange)="nome.set($event)"
+        [invalid]="tentouSalvar() && !!erros().nome"
+        placeholder="Ex.: Reserva de emergência, Viagem"
+      />
+      @if (tentouSalvar() && erros().nome) {
+        <small class="erro">{{ erros().nome }}</small>
+      }
+    </div>
+    <div class="campo">
+      <label for="meta-necessario" class="rotulo-campo">Quanto quer juntar</label>
+      <p-inputnumber
+        inputId="meta-necessario"
+        name="valorNecessario"
+        mode="currency"
+        currency="BRL"
+        locale="pt-BR"
+        [min]="0"
+        [ngModel]="valorNecessario()"
+        (ngModelChange)="valorNecessario.set($event)"
+        [invalid]="tentouSalvar() && !!erros().valorNecessario"
+        placeholder="R$ 0,00"
+        fluid
+      />
+      @if (tentouSalvar() && erros().valorNecessario) {
+        <small class="erro">{{ erros().valorNecessario }}</small>
+      }
+    </div>
+    <div class="campo">
+      <label for="meta-inicial" class="rotulo-campo">Já tenho guardado</label>
+      <p-inputnumber
+        inputId="meta-inicial"
+        name="investimentoInicial"
+        mode="currency"
+        currency="BRL"
+        locale="pt-BR"
+        [min]="0"
+        [ngModel]="investimentoInicial()"
+        (ngModelChange)="investimentoInicial.set($event)"
+        placeholder="R$ 0,00"
+        fluid
+      />
+      <small class="aux">Opcional. Os aportes de cada mês você registra depois.</small>
+    </div>
+    <button type="submit" hidden></button>
+  </form>
+  <ng-template #footer>
+    <p-button label="Voltar" severity="secondary" [outlined]="true" (onClick)="fechar.emit()" />
+    <p-button label="Salvar meta" [loading]="salvando()" (onClick)="salvar()" />
+  </ng-template>
+</p-dialog>
