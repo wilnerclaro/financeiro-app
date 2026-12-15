@@ -17,7 +17,8 @@ O que sobe na VPS (tudo em `deploy/compose.yaml`):
 | `backup` | `pg_dump` diário em `deploy/backups/`, guardando 14 dias |
 
 Swagger e Actuator não ficam acessíveis pela internet: o Caddy só repassa
-`/api/*`, e o Swagger está desligado na produção.
+`/api/*` e `/saude` (que diz apenas se a API e o banco estão no ar), e o
+Swagger está desligado na produção.
 
 A VPS roda sempre a branch **`main`**. O dia a dia continua igual:
 `feature/*` → PR → `develop`. Publicar em produção é abrir um PR de `develop`
@@ -408,13 +409,70 @@ docker compose logs backup                                      # histórico
 docker compose exec backup sh /usr/local/bin/backup.sh agora    # backup na hora
 ```
 
-**Copie para fora da VPS** de vez em quando. Backup que mora só no servidor
-some junto com ele:
+### Cópia automática fora da VPS
+
+Backup que mora só no servidor some junto com ele. O
+`deploy/backup/enviar-backup.sh` manda os `.dump` todo dia para o Google Drive,
+criptografados pelo `rclone`, e apaga do Drive os que têm mais de 90 dias.
+
+**1. Projeto no Google Cloud só para o backup.** Não use o projeto do
+"Entrar com Google" do app.
+
+- Crie um projeto (por exemplo `backup-financeiro`) e ative a **Google Drive API**.
+- Em **Google Auth Platform**, preencha o Branding com a página inicial,
+  `/privacidade`, `/termos` e o domínio autorizado, **sem logo**.
+- Em **Público-alvo**, clique em **Publicar app**. Em teste, a autorização
+  expira em 7 dias e o backup para sozinho.
+- Crie um **ID do cliente OAuth** do tipo **App para computador** e guarde o
+  ID e a chave secreta no gerenciador de senhas.
+
+**2. Instalar e configurar o rclone.** Entre na VPS com o túnel da porta do
+rclone, para o link de autorização abrir no navegador do PC:
 
 ```bash
-# No seu PC (com o atalho do passo 3; sem ele, troque "financeiro" por wilner@IP)
-rsync -av financeiro:financeiro-app/deploy/backups/ ~/backups-financeiro/
+# No seu PC
+ssh -L 53682:localhost:53682 wilner@IP-DA-VPS
 ```
+
+```bash
+# Na VPS
+sudo apt install -y rclone
+rclone config
+```
+
+- Crie o remote `gdrive`: tipo `drive`, com o ID e a chave do projeto do
+  backup, scope `drive.file`, sem Shared Drive.
+- Crie o remote `backup-cripto`: tipo `crypt`, apontando para
+  `gdrive:financeiro-backups`. Deixe o rclone gerar as duas senhas (`g`,
+  `256`). **Guarde as duas senhas fora da VPS.** Sem elas, nenhum backup do
+  Drive pode ser aberto.
+
+**3. Agendar o envio para as 4h30**, depois do backup diário do passo acima:
+
+```bash
+# Na VPS
+~/financeiro-app/deploy/backup/enviar-backup.sh && rclone ls backup-cripto:
+(crontab -l 2>/dev/null; echo '30 4 * * * $HOME/financeiro-app/deploy/backup/enviar-backup.sh') | crontab -
+crontab -l
+```
+
+O primeiro comando tem que listar os `.dump` com o nome legível. No Drive, pela
+web, a pasta `financeiro-backups` mostra os nomes embaralhados. O histórico do
+envio fica em `~/enviar-backup.log`. Se você já tinha um `~/enviar-backup.sh`
+com o mesmo conteúdo no cron, pode mantê-lo.
+
+**4. Testar a restauração do Drive** uma vez por mês:
+
+```bash
+# Na VPS
+cd ~/financeiro-app/deploy
+mkdir -p /tmp/teste
+rclone copy backup-cripto:NOME-DO-ARQUIVO.dump /tmp/teste/
+docker compose exec -T postgres pg_restore --list < /tmp/teste/NOME-DO-ARQUIVO.dump | head
+rm -rf /tmp/teste
+```
+
+Tem que aparecer o cabeçalho do dump com `dbname: financeiro_db`.
 
 Se o provedor oferecer snapshot automático da VPS (a Hostinger tem um semanal),
 deixe ligado também.
@@ -429,6 +487,23 @@ docker compose exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB"
 docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' < backups/financeiro-AAAA-MM-DD_HHMM.dump
 docker compose start api
 ```
+
+---
+
+## 11. Saber quando o site cair
+
+O endereço `https://SEU-DOMINIO/saude` responde `{"status":"UP"}` quando a API
+e o banco estão no ar, e dá erro quando algum dos dois caiu. Um monitor grátis
+de fora da VPS confere esse endereço e manda e-mail quando ele falha.
+
+No [UptimeRobot](https://uptimerobot.com) (ou no Better Stack):
+
+1. Crie a conta e clique em **New monitor**.
+2. Tipo **HTTP(s)**, URL `https://jirehfinancas.tech/saude`, intervalo de 5
+   minutos.
+3. Em alertas, marque o seu e-mail. Se quiser, instale o app no celular.
+4. Para testar, rode `docker compose stop api` na VPS, espere o alerta chegar
+   e suba de novo com `docker compose start api`.
 
 ---
 
@@ -447,6 +522,9 @@ Todos na VPS, dentro de `~/financeiro-app/deploy`.
 | Espaço em disco | `df -h /` e `docker system df` |
 
 Nunca rode `docker compose down -v` na VPS: o `-v` apaga o volume do banco.
+
+O log de cada serviço guarda no máximo 30 MB (3 arquivos de 10 MB), então os
+logs não enchem o disco. O mais antigo é apagado sozinho.
 
 ---
 
@@ -485,3 +563,12 @@ O app no Google está "Em teste" e o e-mail da pessoa não é usuário de teste
 
 **A API não sobe e reclama de `JWT_SECRET`**
 O segredo está vazio ou tem menos de 32 caracteres no `.env`.
+
+**Depois de uma mudança no front, uma tela fica em branco, falta estilo ou o
+botão do Google some**
+O Caddy manda o cabeçalho `Content-Security-Policy`, que só deixa o navegador
+carregar script, estilo, fonte e iframe do próprio site, do Google Fonts e do
+login do Google. Abra o console do navegador (F12): se aparecer "Content
+Security Policy", o front passou a usar um endereço novo. Acrescente esse
+endereço na diretiva certa em `deploy/Caddyfile` e rode `docker compose up -d
+--build web`.
