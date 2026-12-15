@@ -5,17 +5,26 @@ umask 022
 PASTA=/backups
 HORA=${BACKUP_HORA:-3}
 DIAS=${BACKUP_DIAS:-14}
+AVISO=${BACKUP_AVISO_URL:-}
 export PGPASSWORD="$POSTGRES_PASSWORD"
+
+avisar() {
+  [ -n "$AVISO" ] || return 0
+  wget -q -T 10 -O /dev/null --post-data "$2" "$AVISO$1" ||
+    echo "$(date '+%F %T') não foi possível avisar o monitor do backup" >&2
+}
 
 fazer_backup() {
   arquivo="$PASTA/financeiro-$1.dump"
-  if pg_dump -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f "$arquivo.parcial"; then
+  if erro=$(pg_dump -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f "$arquivo.parcial" 2>&1); then
     mv "$arquivo.parcial" "$arquivo"
     echo "$(date '+%F %T') backup gravado: $arquivo"
     find "$PASTA" -name 'financeiro-*.dump' -mtime +"$DIAS" -delete
+    avisar "" "backup gravado: $arquivo"
   else
     rm -f "$arquivo.parcial"
-    echo "$(date '+%F %T') falha no backup" >&2
+    echo "$(date '+%F %T') falha no backup: $erro" >&2
+    avisar /fail "falha no backup: $erro"
     return 1
   fi
 }
